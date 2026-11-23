@@ -1,11 +1,23 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
 import { useState } from "react";
-import { buttonClassName, EmptyState, ErrorMessage, Select, Spinner } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
+import {
+  buttonClassName,
+  Button,
+  Modal,
+  EmptyState,
+  ErrorMessage,
+  Select,
+  Spinner,
+} from "@/components/ui";
+import { useIssuesStore } from "@/stores/issues.store";
 import { BOARD_COLUMNS, ROUTES } from "@/constants";
 import { useIssue, useIssueId, useRepoId, useRepository } from "@/hooks";
-import { formatDateTime, getErrorMessage } from "@/utils";
+import { getErrorMessage } from "@/utils";
 import { IssueHierarchy } from "./IssueHierarchy";
 import { IssueForm } from "./IssueForm";
 import { IssueWorklogs } from "@/components/worklogs/IssueWorklogs";
@@ -18,7 +30,13 @@ const STATUS_OPTIONS = BOARD_COLUMNS.map((column) => ({
 }));
 
 export function IssueDetail() {
+  const t = useTranslation();
   const repoId = useRepoId();
+  const router = useRouter();
+  const deleteIssue = useIssuesStore((s) => s.deleteIssue);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { repository } = useRepository(repoId);
   const issueId = useIssueId();
   const { issue, loading, error, reload, updateIssue, changeStatus } = useIssue(repoId, issueId);
@@ -33,7 +51,7 @@ export function IssueDetail() {
       </div>
     );
   if (error && !issue) return <ErrorMessage message={getErrorMessage(error)} onRetry={reload} />;
-  if (!issue) return <EmptyState title="Không tìm thấy issue" />;
+  if (!issue) return <EmptyState title={t("issues.issueNotFound")} />;
 
   return (
     <section className="flex min-h-[calc(100vh-14rem)] w-full flex-col gap-6">
@@ -43,7 +61,7 @@ export function IssueDetail() {
             href={ROUTES.issues(repoId)}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
-            ← Danh sách issue
+            {t("issues.issueList")}
           </Link>
           <span aria-hidden="true" className="h-4 w-px bg-border" />
           <h1 className="text-sm font-medium">
@@ -56,6 +74,21 @@ export function IssueDetail() {
           </h1>
         </div>
         <div className="flex items-center gap-3">
+          {repository?.canManage && (
+            <Button
+              size="icon"
+              variant="danger"
+              aria-label={t("issues.deleteIssue")}
+              title={t("issues.deleteIssue")}
+              disabled={statusSaving || deleting}
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteOpen(true);
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          )}
           {repository?.providerType === "GITHUB" && (
             <IssueSync
               key={issue.id}
@@ -71,7 +104,7 @@ export function IssueDetail() {
               rel="noopener noreferrer"
               className={buttonClassName({ variant: "ghost", size: "sm" })}
             >
-              Mở trên GitHub ↗
+              {t("issues.openOnGitHub")}
             </a>
           )}
         </div>
@@ -79,7 +112,7 @@ export function IssueDetail() {
       {error ? <ErrorMessage message={getErrorMessage(error)} onRetry={reload} /> : null}
       {saved && (
         <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
-          Đã lưu thay đổi.
+          {t("common.changesSaved")}
         </p>
       )}
       <IssueForm
@@ -87,11 +120,12 @@ export function IssueDetail() {
         issueId={issue.id}
         key={`${issue.id}-${formVersion}`}
         layout="page"
-        submitLabel="Lưu thay đổi"
+        submitLabel={t("common.saveChanges")}
         initialValues={{
           title: issue.title,
           body: issue.body ?? "",
           trackerId: issue.trackerId,
+          teamId: issue.teamId ?? "",
           assigneeId: issue.assigneeId ?? "",
           startDate: issue.startDate ?? "",
           endDate: issue.endDate ?? "",
@@ -102,7 +136,7 @@ export function IssueDetail() {
         properties={
           <div className="space-y-1.5">
             <Select
-              label="Trạng thái"
+              label={t("common.status")}
               appearance="subtle"
               options={STATUS_OPTIONS}
               value={issue.status}
@@ -123,7 +157,7 @@ export function IssueDetail() {
             />
             {statusError && (
               <p role="alert" className="text-xs text-destructive">
-                {statusError}
+                {t(statusError)}
               </p>
             )}
           </div>
@@ -139,6 +173,40 @@ export function IssueDetail() {
         }}
       />
       <IssueHierarchy key={issue.id} repoId={repoId} issue={issue} />
+      <Modal
+        open={deleteOpen && repository?.canManage === true}
+        title={t("issues.deleteIssue")}
+        onClose={() => {
+          if (!deleting) setDeleteOpen(false);
+        }}
+      >
+        <p className="text-sm">
+          {t("common.delete2")} {issue.issueCode} {t("issues.fromKanbanGitItWillDisappearFromThe")}
+        </p>
+        {deleteError && <ErrorMessage message={deleteError} />}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="secondary" disabled={deleting} onClick={() => setDeleteOpen(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="danger"
+            loading={deleting}
+            onClick={async () => {
+              setDeleting(true);
+              setDeleteError(null);
+              try {
+                await deleteIssue(repoId, issue.id);
+                router.replace(ROUTES.issues(repoId));
+              } catch (e) {
+                setDeleteError(getErrorMessage(e));
+                setDeleting(false);
+              }
+            }}
+          >
+            {t("issues.deleteIssue")}
+          </Button>
+        </div>
+      </Modal>
       <IssueWorklogs
         key={`time-${issue.id}`}
         repoId={repoId}
@@ -146,12 +214,6 @@ export function IssueDetail() {
         version={`${issue.updatedAt}-${issue.combinedEstimateMinutes}`}
       />
       <IssueComments key={`comments-${issue.id}`} repoId={repoId} issueId={issue.id} />
-      <footer className="mt-auto border-t pt-4 text-xs leading-6 text-muted-foreground">
-        Tạo bởi {issue.author?.login ?? "không rõ"} ·{" "}
-        {issue.createdAt ? formatDateTime(issue.createdAt) : "—"}
-        <br />
-        Cập nhật {issue.updatedAt ? formatDateTime(issue.updatedAt) : "—"}
-      </footer>
     </section>
   );
 }

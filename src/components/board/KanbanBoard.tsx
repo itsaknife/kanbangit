@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import {
   DndContext,
@@ -23,6 +24,7 @@ import { BoardCardContent } from "./BoardCardContent";
 import { BoardColumn } from "./BoardColumn";
 
 export function KanbanBoard() {
+  const t = useTranslation();
   const toolbar = useRepositoryToolbar();
   const repoId = useRepoId();
   const {
@@ -89,7 +91,7 @@ export function KanbanBoard() {
       <CreateIssueModal open={creating} onClose={() => setCreating(false)} onCreate={createIssue} />
       {isMoving && (
         <p role="status" className="text-sm text-muted-foreground">
-          Đang lưu trạng thái…
+          {t("board.savingStatus")}
         </p>
       )}
       {actionError && <ErrorMessage message={actionError} />}
@@ -104,13 +106,13 @@ export function KanbanBoard() {
       >
         <div
           className="kanban-scrollbar flex min-h-0 flex-1 items-stretch gap-4 overflow-x-auto overflow-y-hidden pb-2"
-          aria-label="Các cột Kanban"
+          aria-label={t("board.kanbanColumns")}
         >
           {BOARD_COLUMNS.map((column) => (
             <BoardColumn
               key={column.status}
               status={column.status}
-              title={column.title}
+              title={t(column.title)}
               issues={columns[column.status]}
             />
           ))}

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
 import { useState } from "react";
 import { Button, DateTimePicker, Select, Textarea } from "@/components/ui";
 import type { RepositoryMember } from "@/types/repository.types";
@@ -27,6 +28,8 @@ export function WorklogForm({
   onSave: (body: WorklogPayload) => Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useTranslation();
+  const { language } = useLanguage();
   const [start, setStart] = useState(worklog ? vietnamDateTimeInput(worklog.startAt) : "");
   const [end, setEnd] = useState(worklog ? vietnamDateTimeInput(worklog.endAt) : "");
   const [description, setDescription] = useState(worklog?.description ?? "");
@@ -51,16 +54,17 @@ export function WorklogForm({
       }}
     >
       <p className="text-sm text-muted-foreground">
-        Ghi lại thời gian đã làm việc. Múi giờ Việt Nam (UTC+7).
+        {t("worklogs.logCompletedWorkVietnamTimeUTC7")}
       </p>
       {worklog ? (
         <p className="text-sm">
-          Người ghi nhận: <strong>{worklog.member.name}</strong>
+          {t("worklogs.loggedBy")}
+          <strong>{worklog.member.name}</strong>
         </p>
       ) : (
         canManage && (
           <Select
-            label="Người ghi nhận"
+            label={t("worklogs.loggedBy2")}
             value={memberId}
             onChange={setMemberId}
             options={members
@@ -72,7 +76,7 @@ export function WorklogForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <DateTimePicker
           id="worklog-start"
-          label="Bắt đầu"
+          label={t("common.start")}
           required
           value={start}
           max={vietnamDateTimeInput(new Date().toISOString())}
@@ -80,7 +84,7 @@ export function WorklogForm({
         />
         <DateTimePicker
           id="worklog-end"
-          label="Kết thúc"
+          label={t("common.end")}
           required
           value={end}
           max={vietnamDateTimeInput(new Date().toISOString())}
@@ -88,31 +92,31 @@ export function WorklogForm({
         />
       </div>
       <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-3 text-sm">
-        <span className="text-muted-foreground">Thời lượng tự tính</span>
+        <span className="text-muted-foreground">{t("worklogs.calculatedDuration")}</span>
         <strong>
-          {Number.isFinite(duration) && duration > 0 ? formatDuration(duration) : "—"}
+          {Number.isFinite(duration) && duration > 0 ? formatDuration(duration, language) : "—"}
         </strong>
       </div>
       <Textarea
         id="worklog-description"
-        label="Nội dung công việc"
+        label={t("worklogs.workDescription")}
         rows={3}
         maxLength={10000}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        placeholder="Bạn đã thực hiện công việc gì?"
+        placeholder={t("worklogs.whatDidYouWorkOn")}
       />
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="flex justify-end gap-2 border-t pt-4">
         <Button variant="secondary" onClick={onCancel} disabled={busy}>
-          Hủy
+          {t("common.cancel")}
         </Button>
         <Button type="submit" loading={busy}>
-          {worklog ? "Lưu thay đổi" : "Ghi thời gian"}
+          {worklog ? t("common.saveChanges") : t("worklogs.logTime")}
         </Button>
       </div>
     </form>

@@ -1,0 +1,18 @@
+{
+  "notificationsUnread": "Notifications: {value0} unread",
+  "markAllAsRead": "Mark all as read",
+  "noNotificationsYet": "No notifications yet.",
+  "whenWorkIsAssignedToYou": "When work is assigned to you.",
+  "whenYouAreMentionedInAComment": "When you are mentioned in a comment.",
+  "whenAnIssueSStatusChanges": "When an issue’s status changes.",
+  "dueDateRemindersAt0800Vietnam": "Due date reminders at 08:00 Vietnam time.",
+  "chooseInAppAndEmailNotificationsFor": "Choose in-app and email notifications for this project.",
+  "category": "Category",
+  "preferencesSaved": "Preferences saved.",
+  "savePreferences": "Save preferences",
+  "youWereMentioned": "You were mentioned",
+  "workWasAssignedToYou": "Work was assigned to you",
+  "issueStatusChanged": "Issue status changed",
+  "dueDateReminder": "Due date reminder",
+  "youWereAddedToAProject": "You were added to a project"
+}

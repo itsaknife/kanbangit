@@ -1,8 +1,8 @@
 import type { SyncStatus } from "@/types/sync.types";
 export const SYNC_LABELS: Record<SyncStatus, string> = {
-  SYNCED: "Đã đồng bộ GitHub",
-  PENDING_SYNC: "Chờ đồng bộ GitHub",
-  NEEDS_ATTENTION: "Cần xử lý đồng bộ",
+  SYNCED: "sync.syncedWithGitHub",
+  PENDING_SYNC: "sync.pendingGitHubSync",
+  NEEDS_ATTENTION: "sync.syncNeedsAttention",
 };
 export const syncStatusClass = (status: SyncStatus) =>
   status === "NEEDS_ATTENTION"

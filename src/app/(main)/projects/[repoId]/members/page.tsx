@@ -1,8 +1,6 @@
-import { RepositoryMembers } from "@/components/repositories/RepositoryMembers";
-
-// The shared auth boundary waits for the client session before rendering this page.
+import { redirect } from "next/navigation";
 export const instant = false;
-
-export default function MembersPage() {
-  return <RepositoryMembers />;
+export default async function MembersPage({ params }: { params: Promise<{ repoId: string }> }) {
+  const { repoId } = await params;
+  redirect(`/projects/${repoId}/teams`);
 }

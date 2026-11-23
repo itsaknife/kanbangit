@@ -11,16 +11,17 @@ function load(relative, mocks = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     fileName: filename,
   });
-  const module = { exports: {} };
+  const compiledModule = { exports: {} };
   const resolve = (name) => {
+    if (name.endsWith(".json")) return { default: JSON.parse(readFileSync(path.resolve(path.dirname(filename), name), "utf8")) };
     if (Object.hasOwn(mocks, name)) return mocks[name];
     if (name.startsWith("@/")) return load("src/" + name.slice(2) + ".ts", mocks);
     if (name.startsWith("."))
       return load(path.resolve(path.dirname(filename), name + ".ts"), mocks);
     return require(name);
   };
-  new Function("require", "module", "exports", outputText)(resolve, module, module.exports);
-  return module.exports;
+  new Function("require", "module", "exports", outputText)(resolve, compiledModule, compiledModule.exports);
+  return compiledModule.exports;
 }
 function store(service) {
   return load("src/stores/sync.store.ts", {

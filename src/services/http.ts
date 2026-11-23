@@ -65,8 +65,13 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
     // Có phản hồi từ backend (401, 404, 500...): đổi thành ApiError để phần còn lại của app dùng thống nhất
     if (isAxiosError(error) && error.response) {
       const { status, statusText, data } = error.response;
-      if (status === 401 && config.url !== "/auth/logout") await expireSession();
-      throw new ApiError(status, parseErrorMessage(data, statusText || "Yêu cầu thất bại"));
+      const checkingInvitationSession =
+        config.url === "/auth/me" &&
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/invitations/");
+      if (status === 401 && config.url !== "/auth/logout" && !checkingInvitationSession)
+        await expireSession();
+      throw new ApiError(status, parseErrorMessage(data, statusText || "common.requestFailed"));
     }
     // Không có phản hồi (backend chưa chạy, mất mạng): giữ nguyên lỗi gốc
     throw error;
@@ -84,5 +89,5 @@ export const http = {
   put: <T>(path: string, body?: unknown) => request<T>({ method: "PUT", url: path, data: body }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>({ method: "PATCH", url: path, data: body }),
-  delete: <T>(path: string) => request<T>({ method: "DELETE", url: path }),
+  delete: <T>(path: string, data?: unknown) => request<T>({ method: "DELETE", url: path, data }),
 };

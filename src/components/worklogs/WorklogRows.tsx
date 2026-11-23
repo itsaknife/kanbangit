@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
 import Link from "next/link";
 import { Pencil, Trash2 } from "lucide-react";
 import { Avatar, Button } from "@/components/ui";
@@ -20,10 +21,12 @@ export function WorklogRows({
   onEdit?: (row: Worklog) => void;
   onDelete?: (row: Worklog) => void;
 }) {
+  const t = useTranslation();
+  const { language } = useLanguage();
   if (!rows.length)
     return (
       <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
-        Chưa có worklog trong khoảng thời gian này.
+        {t("worklogs.noWorklogsInThisDateRange")}
       </div>
     );
   return (
@@ -55,12 +58,12 @@ export function WorklogRows({
             </div>
             <div className="flex items-center gap-1">
               <span className="mr-2 rounded-md bg-muted px-2 py-1 text-xs font-medium">
-                {formatDuration(row.selectedMinutes)}
+                {t(formatDuration(row.selectedMinutes, language))}
               </span>
               {row.canEdit && onEdit && (
                 <Button
-                  aria-label="Sửa worklog"
-                  title="Sửa worklog"
+                  aria-label={t("worklogs.editWorklog")}
+                  title={t("worklogs.editWorklog")}
                   variant="ghost"
                   size="sm"
                   disabled={busy}
@@ -71,8 +74,8 @@ export function WorklogRows({
               )}
               {row.canDelete && onDelete && (
                 <Button
-                  aria-label="Xóa worklog"
-                  title="Xóa worklog"
+                  aria-label={t("worklogs.deleteWorklog")}
+                  title={t("worklogs.deleteWorklog")}
                   variant="ghost"
                   size="sm"
                   className="text-destructive"
@@ -91,7 +94,8 @@ export function WorklogRows({
           )}
           {row.selectedMinutes !== row.durationMinutes && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Trong khoảng đã chọn · Toàn bộ worklog: {formatDuration(row.durationMinutes)}
+              {t("worklogs.selectedRangeFullWorklog")}
+              {t(formatDuration(row.durationMinutes, language))}
             </p>
           )}
         </article>

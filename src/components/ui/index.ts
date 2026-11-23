@@ -9,6 +9,7 @@ export * from "./EmptyState";
 export * from "./ErrorMessage";
 export * from "./Input";
 export * from "./Modal";
+export * from "./Sheet";
 export * from "./Popover";
 export * from "./Select";
 export * from "./Spinner";

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { useDroppable } from "@dnd-kit/core";
 import { STATUS_STYLES } from "@/constants";
@@ -14,6 +15,7 @@ interface BoardColumnProps {
 
 /** Một cột của bảng Kanban, là vùng có thể thả thẻ vào. Id vùng thả chính là trạng thái. */
 export function BoardColumn({ status, title, issues }: BoardColumnProps) {
+  const t = useTranslation();
   const { setNodeRef, isOver } = useDroppable({ id: status });
 
   return (
@@ -38,7 +40,7 @@ export function BoardColumn({ status, title, issues }: BoardColumnProps) {
 
       <div className="kanban-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {issues.length === 0 ? (
-          <p className="py-8 text-center text-xs text-muted-foreground">Chưa có issue</p>
+          <p className="py-8 text-center text-xs text-muted-foreground">{t("board.noIssuesYet")}</p>
         ) : (
           issues.map((issue) => <BoardCard key={issue.id} issue={issue} />)
         )}

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { Button, Card, ErrorMessage, Spinner } from "@/components/ui";
 import { useRepoId, useRepository, useWeeklySummary } from "@/hooks";
@@ -6,6 +7,7 @@ import { formatDateRange, formatDateTime, getErrorMessage } from "@/utils";
 
 /** Báo cáo tiến độ tuần do AI (LLM) viết từ dữ liệu issue của repository. */
 export function WeeklySummaryPanel() {
+  const t = useTranslation();
   const repoId = useRepoId();
   const { summary, loading, error, generating, generateError, generate } = useWeeklySummary(repoId);
   const { repository } = useRepository(repoId);
@@ -22,8 +24,8 @@ export function WeeklySummaryPanel() {
     body = (
       <p className="text-sm text-zinc-500">
         {canGenerate
-          ? 'Chưa có báo cáo nào. Bấm "Tạo báo cáo mới" để AI tổng hợp tiến độ của nhóm.'
-          : "Chưa có báo cáo nào. Owner của repository sẽ tạo báo cáo."}
+          ? t("ai.noReportsYetSelectGenerateReportTo")
+          : t("ai.noReportsYetTheProjectOwnerCan")}
       </p>
     );
   }
@@ -32,17 +34,18 @@ export function WeeklySummaryPanel() {
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-semibold">Báo cáo tiến độ do AI viết</h3>
+          <h3 className="font-semibold">{t("ai.aiProgressReport")}</h3>
           {summary && (
             <p className="text-xs text-zinc-500">
-              Tuần {formatDateRange(summary.weekStart, summary.weekEnd)} · tạo lúc{" "}
+              {t("common.week")}
+              {formatDateRange(summary.weekStart, summary.weekEnd)} {t("ai.created")}{" "}
               {formatDateTime(summary.createdAt)}
             </p>
           )}
         </div>
         {canGenerate && (
           <Button size="sm" loading={generating} onClick={generate}>
-            Tạo báo cáo mới
+            {t("ai.generateReport")}
           </Button>
         )}
       </div>

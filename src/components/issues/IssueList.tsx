@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { useMemo, useState } from "react";
 import { EmptyState, ErrorMessage, Spinner } from "@/components/ui";
@@ -12,6 +13,7 @@ import { IssueFilterBar } from "./IssueFilterBar";
 import { IssueItem } from "./IssueItem";
 
 export function IssueList() {
+  const t = useTranslation();
   const toolbar = useRepositoryToolbar();
   const repoId = useRepoId();
   const { issues, loading, error, reload, createIssue } = useIssues(repoId);
@@ -34,7 +36,7 @@ export function IssueList() {
   if (error) return <ErrorMessage message={getErrorMessage(error)} onRetry={reload} />;
 
   return (
-    <section aria-label="Danh sách issue" className="flex flex-col gap-3">
+    <section aria-label={t("common.issueList2")} className="flex flex-col gap-3">
       {toolbar &&
         createPortal(
           <>
@@ -50,7 +52,10 @@ export function IssueList() {
         )}
 
       {visibleIssues.length === 0 ? (
-        <EmptyState title="Không có issue nào" description="Thử đổi bộ lọc hoặc tạo issue mới." />
+        <EmptyState
+          title={t("issues.noIssuesFound")}
+          description={t("issues.tryChangingTheFiltersOrCreateAn")}
+        />
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card divide-y">
           {visibleIssues.map((issue) => (

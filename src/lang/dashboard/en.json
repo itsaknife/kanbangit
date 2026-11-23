@@ -1,0 +1,10 @@
+{
+  "previousWeek": "← Previous week",
+  "nextWeek": "Next week →",
+  "totalIssues": "Total issues",
+  "closedThisWeek": "Closed this week",
+  "selectStartAndEndDates": "Select start and end dates",
+  "progressByMember": "Progress by member",
+  "issuesCompletedByDay": "Issues completed by day",
+  "closedIssues": "Closed issues"
+}

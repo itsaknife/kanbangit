@@ -1,0 +1,23 @@
+{
+  "createTeam": "Tạo Team",
+  "organizeProjectMembersAPersonCanBelong": "Tổ chức thành viên trong Project. Một người có thể tham gia nhiều Team.",
+  "teamSaved": "Đã lưu Team.",
+  "noTeamsYet": "Chưa có Team",
+  "theOwnerCanCreateTeamsForThis": "Owner có thể tạo Team cho Project.",
+  "edit": "Sửa",
+  "editTeam": "Sửa Team",
+  "teamName": "Tên Team",
+  "save": "Lưu",
+  "members": "Thành viên · {value0}",
+  "saveMembers": "Lưu thành viên",
+  "deleteTeam": "Xóa Team",
+  "deleteTeam2": "Xóa Team “",
+  "issuesWillBeUnassignedFromThisTeam": "”? Các Issue sẽ được bỏ Team, dữ liệu công việc được giữ lại.",
+  "currentPeople": "Đang tham gia / được mời",
+  "invited": "Đã mời",
+  "cancelInvitation": "Hủy lời mời",
+  "cancelInvitationConfirm": "Hủy lời mời gửi đến {email}?",
+  "directoryCount": "{members} thành viên · {invited} lời mời đang chờ",
+  "groupsHeading": "Nhóm trong Project",
+  "noMembers": "Team chưa có thành viên."
+}

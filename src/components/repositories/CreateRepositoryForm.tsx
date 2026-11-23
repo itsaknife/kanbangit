@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import { Button, Input, Textarea, Select, ErrorMessage, Modal } from "@/components/ui";
 import { FolderGit2, Globe, LockKeyhole, Plus } from "lucide-react";
@@ -11,6 +12,7 @@ export function CreateRepositoryForm({
   hideTrigger = false,
   onClose,
 }: { initialOpen?: boolean; hideTrigger?: boolean; onClose?: () => void } = {}) {
+  const t = useTranslation();
   const { user } = useAuth();
   const githubLinked = !!user?.identities?.some((i) => i.provider === "GITHUB");
   const [providerType, setProviderType] = useState<"GITHUB" | "KANBANGIT">("KANBANGIT");
@@ -57,12 +59,12 @@ export function CreateRepositoryForm({
           }}
         >
           <Plus className="h-4 w-4" aria-hidden />
-          Tạo Project
+          {t("repositories.createProject")}
         </Button>
       )}
       {success && (
         <p role="status" className="sr-only">
-          Đã tạo Project.
+          {t("repositories.projectCreated")}
         </p>
       )}
       <Modal
@@ -70,7 +72,7 @@ export function CreateRepositoryForm({
         title={
           <span className="flex items-center gap-2 pr-8">
             <FolderGit2 className="h-4 w-4 text-muted-foreground" />
-            Tạo Project mới
+            {t("repositories.newProject")}
           </span>
         }
         onClose={() => {
@@ -80,8 +82,8 @@ export function CreateRepositoryForm({
         <form onSubmit={submit} className="space-y-5">
           <div>
             <Input
-              aria-label="Tên Project"
-              placeholder="Tên Project"
+              aria-label={t("repositories.projectName")}
+              placeholder={t("repositories.projectName")}
               autoFocus
               className="h-12 border-0 bg-transparent px-0 text-lg font-medium shadow-none"
               required
@@ -93,8 +95,8 @@ export function CreateRepositoryForm({
             />
           </div>
           <Textarea
-            aria-label="Mô tả Project"
-            placeholder="Thêm mô tả..."
+            aria-label={t("repositories.projectDescription")}
+            placeholder={t("common.addADescription")}
             rows={4}
             className="resize-y border-0 bg-transparent px-0 shadow-none"
             maxLength={350}
@@ -104,7 +106,7 @@ export function CreateRepositoryForm({
           />
           <div className="flex flex-wrap items-center gap-3 border-t pt-4">
             <Select
-              label="Loại Project"
+              label={t("repositories.projectType")}
               appearance="pill"
               value={providerType}
               onChange={(v) => setProviderType(v === "GITHUB" ? "GITHUB" : "KANBANGIT")}
@@ -116,7 +118,7 @@ export function CreateRepositoryForm({
             />
             {providerType === "GITHUB" && (
               <Select
-                label="Hiển thị"
+                label={t("repositories.visibility")}
                 appearance="pill"
                 value={visibility}
                 onChange={(value) => setVisibility(value === "PUBLIC" ? "PUBLIC" : "PRIVATE")}
@@ -126,24 +128,24 @@ export function CreateRepositoryForm({
                     value: "PRIVATE",
                     label: "Private",
                     icon: <LockKeyhole className="h-3.5 w-3.5" />,
-                    description: "Chỉ người được cấp quyền có thể truy cập.",
+                    description: t("repositories.onlyAuthorizedPeopleCanAccessIt"),
                   },
                   {
                     value: "PUBLIC",
                     label: "Public",
                     icon: <Globe className="h-3.5 w-3.5" />,
-                    description: "Mọi người đều có thể xem trên GitHub.",
+                    description: t("repositories.anyoneCanViewItOnGitHub"),
                   },
                 ]}
               />
             )}
             <p className="text-xs text-muted-foreground">
               {providerType === "GITHUB"
-                ? "Tạo trên GitHub cá nhân của bạn."
-                : "Quản lý công việc độc lập trong KanbanGit."}
+                ? t("repositories.createInYourPersonalGitHubAccount")
+                : t("repositories.manageWorkIndependentlyInKanbanGit")}
             </p>
           </div>
-          {error && <ErrorMessage message={error} />}
+          {error && <ErrorMessage message={t(error)} />}
           <div className="flex justify-end gap-2 border-t pt-4">
             <Button
               type="button"
@@ -151,10 +153,12 @@ export function CreateRepositoryForm({
               disabled={loading}
               onClick={() => setOpen(false)}
             >
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button type="submit" loading={loading}>
-              {providerType === "GITHUB" ? "Tạo và kết nối" : "Tạo Project"}
+              {providerType === "GITHUB"
+                ? t("repositories.createAndConnect")
+                : t("repositories.createProject")}
             </Button>
           </div>
         </form>

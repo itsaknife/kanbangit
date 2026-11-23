@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
 import { Badge } from "@/components/ui";
@@ -15,6 +16,7 @@ interface IssueItemProps {
 }
 
 export function IssueItem({ issue, repoId }: IssueItemProps) {
+  const t = useTranslation();
   return (
     <Link
       href={ROUTES.issueDetail(repoId, issue.id)}
@@ -41,14 +43,14 @@ export function IssueItem({ issue, repoId }: IssueItemProps) {
         {issue.endDate && (
           <span
             className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground"
-            title="Ngày kết thúc"
+            title={t("issues.endDate")}
           >
             <CalendarDays className="h-3.5 w-3.5" aria-hidden />
             {formatDate(issue.endDate)}
           </span>
         )}
         <Badge className={cn("border", STATUS_STYLES[issue.status].badge)}>
-          {STATUS_TITLES[issue.status]}
+          {t(STATUS_TITLES[issue.status])}
         </Badge>
         <span className="flex w-14 justify-end">
           <AssigneeAvatars assignees={issue.assignees} />

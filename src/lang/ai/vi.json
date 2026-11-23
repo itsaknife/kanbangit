@@ -1,0 +1,7 @@
+{
+  "noReportsYetSelectGenerateReportTo": "Chưa có báo cáo nào. Bấm \"Tạo báo cáo mới\" để AI tổng hợp tiến độ của nhóm.",
+  "noReportsYetTheProjectOwnerCan": "Chưa có báo cáo nào. Owner của repository sẽ tạo báo cáo.",
+  "aiProgressReport": "Báo cáo tiến độ do AI viết",
+  "created": "· tạo lúc",
+  "generateReport": "Tạo báo cáo mới"
+}

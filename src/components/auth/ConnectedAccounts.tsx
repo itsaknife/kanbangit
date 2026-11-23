@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -9,7 +10,9 @@ import { env } from "@/config/env";
 import { useAuth } from "@/hooks";
 import type { IdentityProvider } from "@/services/identity.service";
 import { identityErrorMessage } from "@/utils/identityError";
+import { ProviderIcon } from "./ProviderIcon";
 export function ConnectedAccounts() {
+  const t = useTranslation();
   const { data, loading, error, load, link, unlink } = useIdentitiesStore();
   const { updateUser } = useAuth();
   const callbackError = useSearchParams().get("error");
@@ -21,29 +24,36 @@ export function ConnectedAccounts() {
   }, [load]);
   return (
     <section id="connections" className="space-y-4">
-      <h2 className="text-base font-semibold">Tài khoản kết nối</h2>
-      {callbackMessage && <ErrorMessage message={callbackMessage} />}
+      <h2 className="text-base font-semibold">{t("auth.connectedAccounts")}</h2>
+      {callbackMessage && <ErrorMessage message={t(callbackMessage)} />}
       {callbackMessage && (
         <Link href={ROUTES.login} className="text-sm underline">
-          Quay lại trang đăng nhập
+          {t("auth.backToSignIn")}
         </Link>
       )}
       {linked && (
         <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
-          Đã liên kết tài khoản thành công.
+          {t("auth.accountConnectedSuccessfully")}
         </p>
       )}
-      {error && <ErrorMessage message={error} onRetry={load} />}
+      {error && <ErrorMessage message={t(error)} onRetry={load} />}
       <div className="divide-y rounded-lg border">
         {(["GOOGLE", "GITHUB"] as const).map((provider) => {
           const identity = data.find((i) => i.provider === provider);
           return (
             <div key={provider} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{provider === "GOOGLE" ? "Google" : "GitHub"}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {identity?.email ?? identity?.login ?? "Chưa liên kết"}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+                  <ProviderIcon provider={provider} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {provider === "GOOGLE" ? "Google" : "GitHub"}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {identity?.email ?? identity?.login ?? t("auth.notConnected")}
+                  </p>
+                </div>
               </div>
               {identity ? (
                 <Button
@@ -52,7 +62,7 @@ export function ConnectedAccounts() {
                   disabled={loading || data.length <= 1}
                   onClick={() => setRemoving(provider)}
                 >
-                  Ngắt kết nối
+                  {t("auth.disconnect")}
                 </Button>
               ) : (
                 <Button
@@ -67,7 +77,7 @@ export function ConnectedAccounts() {
                     }
                   }}
                 >
-                  Liên kết
+                  {t("common.connect")}
                 </Button>
               )}
             </div>
@@ -76,18 +86,17 @@ export function ConnectedAccounts() {
       </div>
       <Modal
         open={!!removing}
-        title="Ngắt kết nối tài khoản?"
+        title={t("auth.disconnectAccount")}
         onClose={() => {
           if (!loading) setRemoving(null);
         }}
       >
         <p className="text-sm text-muted-foreground">
-          Ngắt GitHub sẽ tạm dừng các thao tác đồng bộ cần tài khoản này. Dữ liệu Project được giữ
-          lại.
+          {t("auth.disconnectingGitHubPausesSyncOperationsThatRequire")}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" disabled={loading} onClick={() => setRemoving(null)}>
-            Hủy
+            {t("common.cancel")}
           </Button>
           <Button
             loading={loading}
@@ -101,7 +110,7 @@ export function ConnectedAccounts() {
               }
             }}
           >
-            Ngắt kết nối
+            {t("auth.disconnect")}
           </Button>
         </div>
       </Modal>

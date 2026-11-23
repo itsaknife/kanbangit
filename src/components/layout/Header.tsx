@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
 import { Avatar, Button, Popover, PopoverTrigger, PopoverContent } from "@/components/ui";
@@ -9,8 +10,10 @@ import { PanelsTopLeft, LogOut, UserRound } from "lucide-react";
 import { RepositorySwitcher } from "@/components/repositories/RepositorySwitcher";
 import { useState } from "react";
 import { MentionNotifications } from "@/components/notifications/MentionNotifications";
+import { ThemeOptions, LanguageOptions } from "@/components/auth/PreferenceControls";
 
 export function Header() {
+  const t = useTranslation();
   const { user, logout } = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
 
@@ -20,8 +23,8 @@ export function Header() {
         <div className="flex min-w-0 items-center gap-1">
           <Link
             href={ROUTES.repositories}
-            aria-label="Trang chủ Kanbangit"
-            title="Trang chủ Kanbangit"
+            aria-label={t("common.kanbangitHome")}
+            title={t("common.kanbangitHome")}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-emerald-500 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <PanelsTopLeft className="h-5 w-5" aria-hidden />
@@ -37,7 +40,7 @@ export function Header() {
               <PopoverTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Mở menu tài khoản"
+                  aria-label={t("common.openAccountMenu")}
                   className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Avatar
@@ -61,16 +64,20 @@ export function Header() {
                   className="mt-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <UserRound className="h-4 w-4" />
-                  Tài khoản
+                  {t("common.account")}
                 </Link>
+                <div className="mt-1">
+                  <ThemeOptions />
+                  <LanguageOptions />
+                </div>
               </PopoverContent>
             </Popover>
             <Button
               variant="ghost"
               size="icon"
               onClick={logout}
-              aria-label="Đăng xuất"
-              title="Đăng xuất"
+              aria-label={t("common.signOut")}
+              title={t("common.signOut")}
               className="text-red-500 hover:bg-red-500/10 hover:text-red-600"
             >
               <LogOut className="h-3.5 w-3.5" />

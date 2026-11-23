@@ -19,6 +19,8 @@ function load(relative, mocks = {}) {
   });
   const compiled = { exports: {} };
   const resolve = (name) => {
+    if (name === "@/providers/LanguageProvider") return require("./helpers/i18n.mjs");
+    if (name.endsWith(".json")) return { default: JSON.parse(readFileSync(path.resolve(path.dirname(filename), name), "utf8")) };
     if (Object.hasOwn(mocks, name)) return mocks[name];
     if (name.startsWith("@/")) return load("src/" + name.slice(2) + ".ts", mocks);
     if (name.startsWith("."))
@@ -252,6 +254,19 @@ function formHarness(
       useEffect: (effect) => effects.push(effect),
     },
     "@/components/ui": ui,
+    "@/stores/teams.store": {
+      useTeamsStore: (select) =>
+        select({
+          byProject: {
+            [repoId]: {
+              data: [{ id: "team-1", name: "Platform", members: [] }],
+              loading: false,
+              loaded: true,
+            },
+          },
+          load: async () => {},
+        }),
+    },
     "@/components/repositories/TrackerIcon": { TrackerIcon: () => null },
     "@/hooks": {
       useRepoId: () => repoId,
@@ -461,7 +476,7 @@ test("list reports malformed response shapes explicitly", async () => {
     const { issueService } = load("src/services/issue.service.ts", {
       "./http": { http: { get: async () => response } },
     });
-    await assert.rejects(issueService.list(repoId), /API danh sách issue/);
+    await assert.rejects(issueService.list(repoId), /common.theIssueAPIReturnedInvalidDataRestart/);
   }
 });
 

@@ -6,6 +6,7 @@ type Theme = "light" | "dark";
 interface ThemeContextValue {
   theme: Theme;
   toggleTheme: () => void;
+  setTheme: (theme: Theme) => void;
 }
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
@@ -26,6 +27,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <ThemeContext
       value={{
         theme,
+        setTheme,
         toggleTheme: () => setTheme((current) => (current === "dark" ? "light" : "dark")),
       }}
     >

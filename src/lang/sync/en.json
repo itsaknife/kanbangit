@@ -1,0 +1,20 @@
+{
+  "refreshSync": "Refresh sync",
+  "lastSynced": "Last synced",
+  "neverSynced": "Never synced",
+  "retryCount": "Retry count",
+  "nextRetry": "Next retry",
+  "retrySync": "Retry",
+  "queuedIssues": "Queued {value0} issues.",
+  "kanbangitProjectsDoNotUseGitHubSync": "KanbanGit projects do not use GitHub Sync",
+  "onlyTheOwnerCanViewTheSync": "Only the Owner can view the sync queue",
+  "issuesPendingOrRequiringAttention": "issues pending or requiring attention",
+  "refresh": "Refresh",
+  "retryIssuesRequiringAttention": "Retry",
+  "noPendingIssues": "No pending issues",
+  "allIssuesAreSyncedWithGitHub": "All issues are synced with GitHub.",
+  "previous": "Previous",
+  "syncedWithGitHub": "Synced with GitHub",
+  "pendingGitHubSync": "Pending GitHub sync",
+  "syncNeedsAttention": "Sync needs attention"
+}

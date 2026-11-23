@@ -1,0 +1,23 @@
+{
+  "createTeam": "Create team",
+  "organizeProjectMembersAPersonCanBelong": "Organize project members. A person can belong to multiple teams.",
+  "teamSaved": "Team saved.",
+  "noTeamsYet": "No teams yet",
+  "theOwnerCanCreateTeamsForThis": "The Owner can create teams for this project.",
+  "edit": "Edit",
+  "editTeam": "Edit team",
+  "teamName": "Team name",
+  "save": "Save",
+  "members": "Members · {value0}",
+  "saveMembers": "Save members",
+  "deleteTeam": "Delete team",
+  "deleteTeam2": "Delete team “",
+  "issuesWillBeUnassignedFromThisTeam": "”? Issues will be unassigned from this team. Work data is preserved.",
+  "currentPeople": "Active / invited",
+  "invited": "Invited",
+  "cancelInvitation": "Cancel invitation",
+  "cancelInvitationConfirm": "Cancel the invitation sent to {email}?",
+  "directoryCount": "{members} members · {invited} pending invitations",
+  "groupsHeading": "Project teams",
+  "noMembers": "No members in this team yet."
+}

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Download, ImageIcon, Paperclip, Trash2 } from "lucide-react";
@@ -21,6 +22,7 @@ export function CommentAttachments({
   busy: boolean;
   onChange: () => Promise<void>;
 }) {
+  const t = useTranslation();
   const upload = useCommentsStore((s) => s.upload),
     download = useCommentsStore((s) => s.download),
     remove = useCommentsStore((s) => s.removeAttachment);
@@ -89,7 +91,7 @@ export function CommentAttachments({
             variant="ghost"
             disabled={pending || busy}
             onClick={() => getFile(file)}
-            aria-label={`Tải ${file.fileName}`}
+            aria-label={t("comments.download", { value0: file.fileName })}
           >
             <Download className="h-3.5 w-3.5" />
           </Button>
@@ -100,7 +102,7 @@ export function CommentAttachments({
               className="text-destructive"
               disabled={pending || busy}
               onClick={() => setDeleting(file)}
-              aria-label={`Xóa ${file.fileName}`}
+              aria-label={t("comments.delete", { value0: file.fileName })}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
@@ -110,7 +112,7 @@ export function CommentAttachments({
       {canEdit && (
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent">
           <Paperclip className="h-3.5 w-3.5" />
-          Đính kèm ảnh hoặc mã nguồn · tối đa 2 MB/tệp
+          {t("comments.attachImagesOrSourceFilesUpTo")}
           <input
             type="file"
             multiple
@@ -124,7 +126,7 @@ export function CommentAttachments({
               try {
                 for (const file of files) {
                   if (file.size > 2 * 1024 * 1024 || !file.size)
-                    throw new Error("Mỗi tệp phải không rỗng và tối đa 2 MB");
+                    throw new Error("comments.filesMustNotBeEmptyAndMust");
                   await upload(repoId, commentId, file);
                 }
               } catch (err) {
@@ -139,7 +141,7 @@ export function CommentAttachments({
       )}
       {error && (
         <p role="alert" className="text-xs text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
       {preview && (
@@ -159,20 +161,23 @@ export function CommentAttachments({
       {deleting && (
         <Modal
           open
-          title="Xóa tệp đính kèm"
+          title={t("comments.deleteAttachment")}
           onClose={() => {
             if (!pending) setDeleting(null);
           }}
         >
-          <p className="mb-4 text-sm">Xóa {deleting.fileName} khỏi bình luận?</p>
+          <p className="mb-4 text-sm">
+            {t("common.delete2")}
+            {deleting.fileName} {t("comments.fromThisComment")}
+          </p>
           {error && (
             <p role="alert" className="mb-3 text-sm text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" disabled={pending} onClick={() => setDeleting(null)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
@@ -191,7 +196,7 @@ export function CommentAttachments({
                 }
               }}
             >
-              Xóa tệp
+              {t("comments.deleteFile")}
             </Button>
           </div>
         </Modal>

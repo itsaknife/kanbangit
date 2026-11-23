@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { WeeklySummaryPanel } from "@/components/ai";
 import { Button, ErrorMessage, Spinner } from "@/components/ui";
@@ -10,6 +11,7 @@ import { WeeklyClosedChart } from "./WeeklyClosedChart";
 import { DateRangePicker } from "./DateRangePicker";
 
 export function DashboardOverview() {
+  const t = useTranslation();
   const repoId = useRepoId();
   const { stats, loading, error, reload, goPrevWeek, goNextWeek, goCurrentWeek, selectWeek } =
     useDashboard(repoId);
@@ -29,7 +31,7 @@ export function DashboardOverview() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">
-          Tuần {formatDateRange(stats.weekStart, stats.weekEnd)}
+          {t("common.week")} {formatDateRange(stats.weekStart, stats.weekEnd)}
         </h2>
         <div className="flex flex-wrap items-end justify-end gap-2">
           <DateRangePicker
@@ -38,23 +40,23 @@ export function DashboardOverview() {
             onChange={({ startDate }) => selectWeek(startDate)}
           />
           <Button variant="secondary" size="sm" onClick={goPrevWeek}>
-            ← Tuần trước
+            {t("dashboard.previousWeek")}
           </Button>
           <Button variant="secondary" size="sm" onClick={goCurrentWeek}>
-            Tuần này
+            {t("common.thisWeek")}
           </Button>
           <Button variant="secondary" size="sm" onClick={goNextWeek}>
-            Tuần sau →
+            {t("dashboard.nextWeek")}
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-        <StatCard label="Tổng số issue" value={stats.totalIssues} />
-        <StatCard label="Cần làm" value={stats.todo} />
-        <StatCard label="Đang làm" value={stats.inProgress} />
-        <StatCard label="Hoàn thành" value={stats.done} />
-        <StatCard label="Đóng trong tuần" value={stats.closedThisWeek} />
+        <StatCard label={t("dashboard.totalIssues")} value={stats.totalIssues} />
+        <StatCard label={t("common.toDo")} value={stats.todo} />
+        <StatCard label={t("common.inProgress")} value={stats.inProgress} />
+        <StatCard label={t("common.done")} value={stats.done} />
+        <StatCard label={t("dashboard.closedThisWeek")} value={stats.closedThisWeek} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

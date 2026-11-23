@@ -1,0 +1,10 @@
+{
+  "previousWeek": "← Tuần trước",
+  "nextWeek": "Tuần sau →",
+  "totalIssues": "Tổng số issue",
+  "closedThisWeek": "Đóng trong tuần",
+  "selectStartAndEndDates": "Chọn ngày bắt đầu và ngày kết thúc",
+  "progressByMember": "Tiến độ theo thành viên",
+  "issuesCompletedByDay": "Issue hoàn thành theo ngày",
+  "closedIssues": "Issue đã đóng"
+}

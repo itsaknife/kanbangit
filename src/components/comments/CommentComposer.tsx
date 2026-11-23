@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useId, useRef, useState } from "react";
 import { AtSign, Bold, Code2, Italic, Link2, List, ListOrdered } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -19,6 +20,7 @@ export function CommentComposer({
   onSave: (content: string) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const t = useTranslation();
   const [content, setContent] = useState(initialContent),
     [preview, setPreview] = useState(false),
     [caret, setCaret] = useState(0),
@@ -50,7 +52,7 @@ export function CommentComposer({
       field.current?.selectionEnd ?? content.length,
       prefix,
       suffix,
-      placeholder,
+      placeholder ?? t("common.text"),
     );
     setContent(next.value);
     setCaret(next.end);
@@ -60,11 +62,11 @@ export function CommentComposer({
     });
   };
   const controls = [
-    { label: "Đậm", icon: Bold, prefix: "**", suffix: "**" },
-    { label: "Nghiêng", icon: Italic, prefix: "*", suffix: "*" },
-    { label: "Liên kết", icon: Link2, prefix: "[", suffix: "](https://)" },
-    { label: "Danh sách", icon: List, prefix: "\n- ", suffix: "" },
-    { label: "Danh sách có thứ tự", icon: ListOrdered, prefix: "\n1. ", suffix: "" },
+    { label: t("comments.bold"), icon: Bold, prefix: "**", suffix: "**" },
+    { label: t("comments.italic"), icon: Italic, prefix: "*", suffix: "*" },
+    { label: t("common.connect"), icon: Link2, prefix: "[", suffix: "](https://)" },
+    { label: t("comments.bulletedList"), icon: List, prefix: "\n- ", suffix: "" },
+    { label: t("comments.numberedList"), icon: ListOrdered, prefix: "\n1. ", suffix: "" },
     { label: "Code", icon: Code2, prefix: "\n```\n", suffix: "\n```\n" },
   ];
   return (
@@ -100,8 +102,8 @@ export function CommentComposer({
           <Button
             variant="ghost"
             size="sm"
-            title="Nhắc thành viên"
-            aria-label="Nhắc thành viên"
+            title={t("comments.mentionAMember")}
+            aria-label={t("comments.mentionAMember")}
             disabled={busy}
             onClick={() => {
               setPreview(false);
@@ -125,12 +127,12 @@ export function CommentComposer({
             aria-pressed={preview}
             onClick={() => setPreview(!preview)}
           >
-            {preview ? "Soạn thảo" : "Xem trước"}
+            {preview ? t("comments.write") : t("comments.preview")}
           </Button>
         </div>
         {preview ? (
           <div className="min-h-36 px-4 py-2">
-            <CommentContent content={content || "*Chưa có nội dung*"} />
+            <CommentContent content={content || t("comments.noContentYet")} />
           </div>
         ) : (
           <div className="relative">
@@ -138,7 +140,7 @@ export function CommentComposer({
               ref={field}
               role="combobox"
               aria-autocomplete="list"
-              aria-label="Nội dung bình luận"
+              aria-label={t("comments.commentContent")}
               aria-describedby={editorId + "-help"}
               aria-controls={editorId + "-mentions"}
               aria-expanded={!!query}
@@ -150,7 +152,7 @@ export function CommentComposer({
               required
               value={content}
               disabled={busy}
-              placeholder="Viết bình luận… Nhập @ để nhắc thành viên"
+              placeholder={t("comments.writeACommentTypeToMentionA")}
               onChange={(e) => {
                 setContent(e.target.value);
                 setCaret(e.target.selectionStart);
@@ -182,7 +184,7 @@ export function CommentComposer({
               <div
                 id={editorId + "-mentions"}
                 role="listbox"
-                aria-label="Thành viên repository"
+                aria-label={t("comments.projectMembers")}
                 className="absolute bottom-3 left-3 z-20 max-h-64 w-72 overflow-y-auto rounded-lg border bg-popover p-1 shadow-lg"
               >
                 {suggestions.length ? (
@@ -204,14 +206,14 @@ export function CommentComposer({
                       <span>@{member.login}</span>
                       {!member.userId && (
                         <span className="text-xs text-muted-foreground">
-                          Chưa đăng nhập KanbanGit
+                          {t("comments.hasNotSignedInToKanbanGit")}
                         </span>
                       )}
                     </button>
                   ))
                 ) : (
                   <p className="px-3 py-3 text-xs text-muted-foreground">
-                    Không tìm thấy thành viên.
+                    {t("comments.noMembersFound")}
                   </p>
                 )}
               </div>
@@ -221,22 +223,22 @@ export function CommentComposer({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p id={editorId + "-help"} className="text-xs text-muted-foreground">
-          Hỗ trợ Markdown · Chỉ lưu trong KanbanGit
+          {t("comments.markdownSupportedStoredOnlyInKanbanGit")}
         </p>
         <div className="flex gap-2">
           {onCancel && (
             <Button variant="secondary" size="sm" disabled={busy} onClick={onCancel}>
-              Hủy
+              {t("common.cancel")}
             </Button>
           )}
           <Button type="submit" size="sm" loading={busy} disabled={!content.trim()}>
-            {onCancel ? "Lưu bình luận" : "Gửi bình luận"}
+            {onCancel ? t("comments.saveComment") : t("comments.sendComment")}
           </Button>
         </div>
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
     </form>

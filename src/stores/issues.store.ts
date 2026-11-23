@@ -14,6 +14,7 @@ interface RepoState {
   isMoving: boolean;
 }
 interface IssuesStore {
+  deleteIssue: (repoId: string, id: string) => Promise<void>;
   loadSubIssues: (repoId: string, id: string) => Promise<Issue[]>;
   setParent: (repoId: string, id: string, parentId: string | null) => Promise<Issue>;
   cascadeClose: (repoId: string, id: string) => Promise<Issue>;
@@ -39,6 +40,25 @@ const empty = (): RepoState => ({
 });
 
 export const useIssuesStore = create<IssuesStore>((set, get) => ({
+  deleteIssue: async (repoId, id) => {
+    try {
+      const deleted = await issueService.delete(repoId, id);
+      get().removeIssue(repoId, deleted.id);
+      void get().fetchIssues(repoId);
+    } catch (error) {
+      set((s) => ({
+        byRepository: {
+          ...s.byRepository,
+          [repoId]: {
+            ...empty(),
+            ...s.byRepository[repoId],
+            actionError: getErrorMessage(error),
+          },
+        },
+      }));
+      throw error;
+    }
+  },
   loadSubIssues: (repoId, id) => issueService.subIssues(repoId, id),
   setParent: async (repoId, id, parentId) => {
     if (parentId) await issueService.setParent(repoId, id, parentId);

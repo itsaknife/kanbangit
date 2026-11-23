@@ -1,0 +1,18 @@
+{
+  "notificationsUnread": "Thông báo: {value0} chưa đọc",
+  "markAllAsRead": "Đọc tất cả",
+  "noNotificationsYet": "Chưa có thông báo.",
+  "whenWorkIsAssignedToYou": "Khi bạn được giao công việc.",
+  "whenYouAreMentionedInAComment": "Khi bạn được nhắc tên trong bình luận.",
+  "whenAnIssueSStatusChanges": "Khi trạng thái công việc thay đổi.",
+  "dueDateRemindersAt0800Vietnam": "Nhắc hạn lúc 08:00 theo giờ Việt Nam.",
+  "chooseInAppAndEmailNotificationsFor": "Chọn thông báo trong ứng dụng và email cho Project này.",
+  "category": "Nhóm",
+  "preferencesSaved": "Đã lưu tùy chọn.",
+  "savePreferences": "Lưu tùy chọn",
+  "youWereMentioned": "Bạn được nhắc tên",
+  "workWasAssignedToYou": "Bạn được giao công việc",
+  "issueStatusChanged": "Trạng thái công việc đã thay đổi",
+  "dueDateReminder": "Nhắc hạn công việc",
+  "youWereAddedToAProject": "Bạn được thêm vào Project"
+}

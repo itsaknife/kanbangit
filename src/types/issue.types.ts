@@ -24,6 +24,7 @@ export interface Issue {
   id: string;
   issueCode: string;
   trackerId: string;
+  teamId?: string | null;
   number: number | null;
   title: string;
   body: string | null;
@@ -56,6 +57,7 @@ export interface IssueFilters {
 }
 export interface CreateIssuePayload {
   trackerId: string;
+  teamId?: string | null;
   title: string;
   body?: string;
   assigneeId?: string | null;

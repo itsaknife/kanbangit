@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { Modal } from "@/components/ui";
 import { useRepoId, useRepository } from "@/hooks";
@@ -15,6 +16,7 @@ interface CreateIssueModalProps {
 
 /** Hộp thoại tạo issue mới (có AI kiểm tra trùng lặp). Dùng ở cả Kanban và danh sách issue. */
 export function CreateIssueModal({ open, onClose, onCreate, parentId }: CreateIssueModalProps) {
+  const t = useTranslation();
   const repoId = useRepoId();
   const { repository } = useRepository(repoId);
   return (
@@ -24,19 +26,23 @@ export function CreateIssueModal({ open, onClose, onCreate, parentId }: CreateIs
         <span className="flex min-w-0 items-center gap-2 pr-8">
           <span className="inline-flex min-w-0 max-w-[50%] items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground">
             <Rocket className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{repository?.fullName ?? "Repository"}</span>
+            <span className="truncate">
+              {repository?.displayName ?? repository?.fullName ?? "Repository"}
+            </span>
           </span>
           <span aria-hidden="true" className="text-muted-foreground">
             ›
           </span>
-          <span className="shrink-0">{parentId ? "Tạo issue con" : "Tạo issue mới"}</span>
+          <span className="shrink-0">
+            {parentId ? t("issues.createSubIssue") : t("issues.newIssue")}
+          </span>
         </span>
       }
       onClose={onClose}
     >
       <IssueForm
         initialValues={parentId ? { parentId } : undefined}
-        submitLabel="Tạo issue"
+        submitLabel={t("issues.createIssue")}
         checkDuplicate
         onCancel={onClose}
         onSubmit={async (payload) => {

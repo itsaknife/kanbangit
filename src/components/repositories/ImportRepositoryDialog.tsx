@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
+
 import { useState } from "react";
 import { useRepositoriesStore } from "@/stores";
 import { Button, Modal, Spinner, ErrorMessage } from "@/components/ui";
@@ -9,6 +11,7 @@ export function ImportRepositoryDialog({
   hideTrigger = false,
   onClose,
 }: { initialOpen?: boolean; hideTrigger?: boolean; onClose?: () => void } = {}) {
+  const t = useTranslation();
   const [open, setInternalOpen] = useState(initialOpen);
   const setOpen = (next: boolean) => {
     setInternalOpen(next);
@@ -49,21 +52,21 @@ export function ImportRepositoryDialog({
           }}
         >
           <Download className="h-4 w-4" aria-hidden />
-          Import repo
+          {t("common.importRepository")}
         </Button>
       )}
       <Modal
         open={open}
-        title="Import repository GitHub cá nhân"
+        title={t("repositories.importAPersonalGitHubRepository")}
         onClose={() => {
           if (!pending) setOpen(false);
         }}
       >
         {loading && <Spinner />}
         {loadError && <ErrorMessage message={loadError} onRetry={fetch} />}
-        {error && <ErrorMessage message={error} />}
+        {error && <ErrorMessage message={t(error)} />}
         {!loading && !loadError && !importableRepos.length && (
-          <p>Không có repository mới đủ quyền để import.</p>
+          <p>{t("repositories.noNewRepositoriesAvailableToImport")}</p>
         )}
         <ul className="space-y-3">
           {importableRepos.map((repo) => (
@@ -80,13 +83,13 @@ export function ImportRepositoryDialog({
                 loading={pending === repo.githubId}
                 onClick={() => void connect(repo.githubId)}
               >
-                Import
+                {t("common.importAction")}
               </Button>
             </li>
           ))}
         </ul>
         <p className="mt-3 text-sm text-muted-foreground">
-          Cần quyền quản trị GitHub để đăng ký webhook.
+          {t("repositories.githubAdminAccessIsRequiredToRegister")}
         </p>
       </Modal>
     </>

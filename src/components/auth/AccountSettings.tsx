@@ -1,73 +1,95 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
-import { ArrowLeft, Moon, Sun, UserRound, Palette } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/hooks";
-import { useTheme } from "@/providers/ThemeProvider";
 import { ROUTES } from "@/constants";
-import { Button } from "@/components/ui";
+import { Select } from "@/components/ui";
+import { cn } from "@/utils";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { ConnectedAccounts } from "./ConnectedAccounts";
 import { ProfileSettings } from "./ProfileSettings";
+import { ThemeOptions } from "./PreferenceControls";
 
 export function AccountSettings() {
+  const t = useTranslation();
+  const { language, setLanguage } = useLanguage();
   const { user } = useAuth();
-  const { theme, toggleTheme } = useTheme();
+  const [activeSection, setActiveSection] = useState("profile");
   if (!user) return null;
   return (
-    <div className="min-h-[calc(100vh-6.5rem)] overflow-hidden rounded-lg border md:grid md:grid-cols-[230px_1fr]">
+    <div className="min-h-[calc(100vh-2.75rem)] md:grid md:grid-cols-[220px_minmax(0,1fr)]">
       <aside className="border-b bg-card/50 md:border-b-0 md:border-r">
         <Link
           href={ROUTES.repositories}
           className="flex items-center gap-2 border-b px-5 py-4 text-xs text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Quay lại repository
+          {t("auth.backToProjects")}
         </Link>
-        <nav aria-label="Cài đặt tài khoản" className="space-y-1 p-3 md:sticky md:top-0">
+        <nav aria-label={t("auth.accountSettings")} className="space-y-1 p-3 md:sticky md:top-0">
           <p className="px-2 pb-2 pt-4 text-[11px] uppercase tracking-wider text-muted-foreground">
-            Cài đặt tài khoản
+            {t("auth.accountSettings")}
           </p>
-          <a
-            href="#profile"
-            className="flex items-center gap-2 rounded-md bg-accent px-3 py-2 text-sm font-medium"
-          >
-            <UserRound className="h-4 w-4" />
-            Hồ sơ hiển thị
-          </a>
-          <a
-            href="#appearance"
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent"
-          >
-            <Palette className="h-4 w-4" />
-            Giao diện
-          </a>
+          {[
+            { id: "profile", label: t("auth.profile") },
+            { id: "connections", label: t("auth.connectedAccounts") },
+            { id: "general", label: t("auth.generalSettings") },
+            { id: "appearance", label: t("auth.appearance") },
+          ].map(({ id, label }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              onClick={() => setActiveSection(id)}
+              aria-current={activeSection === id ? "location" : undefined}
+              className={cn(
+                "block rounded-md px-3 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                activeSection === id ? "bg-accent font-medium" : "text-muted-foreground",
+              )}
+            >
+              {t(label)}
+            </a>
+          ))}
         </nav>
       </aside>
-      <div className="mx-auto w-full max-w-3xl space-y-10 px-5 py-10 sm:px-10 lg:py-12">
+      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-10 px-5 py-8 sm:px-10 lg:px-12 lg:py-10">
         <div>
-          <h1 className="text-xl font-semibold">Cài đặt tài khoản</h1>
+          <h1 className="text-xl font-semibold">{t("auth.accountSettings")}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Quản lý hồ sơ và trải nghiệm của bạn trong KanbanGit.
+            {t("auth.manageYourProfileAndKanbanGitExperience")}
           </p>
         </div>
         <section id="profile" className="scroll-mt-6 space-y-4">
-          <h2 className="text-base font-semibold">Hồ sơ hiển thị</h2>
+          <h2 className="text-base font-semibold">{t("auth.profile")}</h2>
           <ProfileSettings user={user} />
         </section>
         <ConnectedAccounts />
+        <section id="general" className="scroll-mt-6 space-y-4">
+          <h2 className="text-base font-semibold">{t("auth.generalSettings")}</h2>
+          <div className="max-w-sm">
+            <Select
+              label={t("auth.language")}
+              value={language}
+              options={[
+                { value: "vi", label: "VI — Tiếng Việt" },
+                { value: "en", label: "ENG — English" },
+              ]}
+              onChange={(value) => setLanguage(value === "en" ? "en" : "vi")}
+            />
+          </div>
+        </section>
         <section id="appearance" className="scroll-mt-6 space-y-4">
-          <h2 className="text-base font-semibold">Giao diện</h2>
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-5">
+          <h2 className="text-base font-semibold">{t("auth.appearance")}</h2>
+          <div className="grid items-start gap-5 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:p-5">
             <div>
-              <p className="text-sm font-medium">Chế độ hiển thị</p>
+              <p className="text-sm font-medium">{t("auth.theme")}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Đang dùng giao diện {theme === "dark" ? "tối" : "sáng"}.
+                {t("auth.chooseALightOrDarkAppearanceFor")}
               </p>
             </div>
-            <Button variant="secondary" onClick={toggleTheme}>
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}Chuyển
-              sang {theme === "dark" ? "sáng" : "tối"}
-            </Button>
+            <ThemeOptions preview />
           </div>
         </section>
       </div>

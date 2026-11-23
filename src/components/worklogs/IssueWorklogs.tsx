@@ -1,10 +1,11 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
 import { useEffect, useState } from "react";
 import { Clock3, Plus, TriangleAlert } from "lucide-react";
 import { Button, ErrorMessage, Modal, Spinner } from "@/components/ui";
 import { useMembersStore } from "@/stores/members.store";
 import { useWorklogsStore, worklogKey } from "@/stores/worklogs.store";
-import { formatDuration } from "@/utils/worklog";
+import { formatDuration, formatEstimateDuration } from "@/utils/worklog";
 import { getErrorMessage } from "@/utils";
 import type { Worklog } from "@/types/collaboration.types";
 import { WorklogForm } from "./WorklogForm";
@@ -19,6 +20,8 @@ export function IssueWorklogs({
   issueId: string;
   version: string;
 }) {
+  const t = useTranslation();
+  const { language } = useLanguage();
   const entry = useWorklogsStore((s) => s.entries[worklogKey(repoId, { issueId })]);
   const load = useWorklogsStore((s) => s.load),
     save = useWorklogsStore((s) => s.save),
@@ -44,7 +47,7 @@ export function IssueWorklogs({
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Clock3 className="h-4 w-4 text-muted-foreground" />
-          <h2 className="font-semibold">Thời gian thực hiện</h2>
+          <h2 className="font-semibold">{t("worklogs.timeTracking")}</h2>
         </div>
         <Button
           variant="secondary"
@@ -53,7 +56,7 @@ export function IssueWorklogs({
           onClick={() => setEditing("new")}
         >
           <Plus className="h-4 w-4" />
-          Ghi thời gian
+          {t("worklogs.logTime")}
         </Button>
       </div>
       {entry?.error && (
@@ -61,24 +64,56 @@ export function IssueWorklogs({
       )}
       {!entry?.data && entry?.loading && <Spinner />}
       {summary && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="py-2">
-            <p className="text-xs text-muted-foreground">Worklog trực tiếp / Estimate</p>
-            <p className="mt-2 text-sm font-medium">
-              {formatDuration(summary.directMinutes)} /{" "}
-              {summary.estimateMinutes === null
-                ? "Chưa ước lượng"
-                : formatDuration(summary.estimateMinutes)}
-            </p>
+        <dl className="max-w-2xl space-y-3 text-sm">
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+            <dt className="w-28 shrink-0 text-muted-foreground">{t("common.estimate")}</dt>
+            <dd className="font-medium">
+              {t(formatEstimateDuration(summary.estimateMinutes, language))}
+              {summary.combinedEstimateMinutes > (summary.estimateMinutes ?? 0) && (
+                <span
+                  className="ml-2 font-normal text-muted-foreground"
+                  title={t("worklogs.subIssueEstimates")}
+                >
+                  (+
+                  {t(
+                    formatEstimateDuration(
+                      summary.combinedEstimateMinutes - (summary.estimateMinutes ?? 0),
+                      language,
+                    ),
+                  )}{" "}
+                  sub issue)
+                  {" = "}
+                  {t(formatEstimateDuration(summary.combinedEstimateMinutes, language))}
+                </span>
+              )}
+            </dd>
           </div>
-          <div className="py-2">
-            <p className="text-xs text-muted-foreground">Cả cây issue / Combined Estimate</p>
-            <p className="mt-2 text-sm font-medium">
-              {formatDuration(summary.combinedMinutes)} /{" "}
-              {formatDuration(summary.combinedEstimateMinutes)}
-            </p>
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+            <dt className="w-28 shrink-0 text-muted-foreground">{t("worklogs.loggedTime")}</dt>
+            <dd className="font-medium">
+              {t(formatDuration(summary.directMinutes, language))}
+              {summary.directMinutes !== null &&
+                summary.combinedMinutes !== null &&
+                summary.combinedMinutes > summary.directMinutes && (
+                  <span
+                    className="ml-2 font-normal text-muted-foreground"
+                    title={t("worklogs.subIssueLoggedTime")}
+                  >
+                    (+{t(formatDuration(summary.combinedMinutes - summary.directMinutes, language))}{" "}
+                    sub issue)
+                    {" = "}
+                    {t(formatDuration(summary.combinedMinutes, language))}
+                  </span>
+                )}
+              {!summary.treeVisible && (
+                <span className="ml-2 font-normal text-muted-foreground">
+                  {" "}
+                  {t("worklogs.youCannotViewTotalSubIssueTime")}
+                </span>
+              )}
+            </dd>
           </div>
-        </div>
+        </dl>
       )}
       {summary && (summary.directOverEstimate || summary.combinedOverEstimate) && (
         <p
@@ -87,8 +122,8 @@ export function IssueWorklogs({
         >
           <TriangleAlert className="h-4 w-4 shrink-0" />
           {[
-            summary.directOverEstimate ? "Thời gian trực tiếp vượt estimate." : "",
-            summary.combinedOverEstimate ? "Tổng thời gian cây issue vượt combined estimate." : "",
+            summary.directOverEstimate ? t("worklogs.loggedTimeForThisIssueExceedsIts") : "",
+            summary.combinedOverEstimate ? t("worklogs.totalTimeIncludingSubIssuesExceedsThe") : "",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -108,13 +143,13 @@ export function IssueWorklogs({
           />
         ) : (
           <p className="py-3 text-sm text-muted-foreground">
-            Bạn có thể xem các worklog của issue này sau khi đã ghi nhận thời gian tham gia.
+            {t("worklogs.youCanViewThisIssueSWorklogs")}
           </p>
         ))}
       {editing && entry?.data && (
         <Modal
           open
-          title={editing === "new" ? "Ghi thời gian" : "Sửa worklog"}
+          title={editing === "new" ? t("worklogs.logTime") : t("worklogs.editWorklog")}
           onClose={() => {
             if (!busy) setEditing(null);
           }}
@@ -137,24 +172,25 @@ export function IssueWorklogs({
       {deleting && (
         <Modal
           open
-          title="Xóa worklog"
+          title={t("worklogs.deleteWorklog")}
           onClose={() => {
             if (!busy) setDeleting(null);
           }}
         >
           <div className="space-y-4">
             <p className="text-sm">
-              Xóa worklog {formatDuration(deleting.durationMinutes)} của {deleting.member.name}?
-              Thao tác này không thể hoàn tác.
+              {t("worklogs.deleteWorklog")} {t(formatDuration(deleting.durationMinutes, language))}{" "}
+              {t("worklogs.by")} {deleting.member.name}
+              {t("worklogs.thisCannotBeUndone")}
             </p>
             {error && (
               <p role="alert" className="text-sm text-destructive">
-                {error}
+                {t(error)}
               </p>
             )}
             <div className="flex justify-end gap-2">
               <Button variant="secondary" disabled={busy} onClick={() => setDeleting(null)}>
-                Hủy
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -169,7 +205,7 @@ export function IssueWorklogs({
                   }
                 }}
               >
-                Xóa worklog
+                {t("worklogs.deleteWorklog")}
               </Button>
             </div>
           </div>

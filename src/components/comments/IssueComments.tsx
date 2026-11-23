@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useEffect, useState } from "react";
 import { MessageSquare, Pencil, Trash2 } from "lucide-react";
 import { Avatar, Button, ErrorMessage, Modal, Spinner } from "@/components/ui";
@@ -11,6 +12,7 @@ import { CommentComposer } from "./CommentComposer";
 import { CommentContent } from "./CommentContent";
 import { CommentAttachments } from "./CommentAttachments";
 export function IssueComments({ repoId, issueId }: { repoId: string; issueId: string }) {
+  const t = useTranslation();
   const entry = useCommentsStore((s) => s.entries[commentKey(repoId, issueId)]),
     busy = useCommentsStore((s) => s.busy);
   const load = useCommentsStore((s) => s.load),
@@ -34,14 +36,14 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
     <section className="space-y-5 border-t pt-6" id="comments">
       <h2 className="flex items-center gap-2 font-semibold">
         <MessageSquare className="h-4 w-4 text-muted-foreground" />
-        Bình luận{" "}
+        {t("comments.comments")}{" "}
         <span className="text-xs font-normal text-muted-foreground">{entry?.data.length ?? 0}</span>
       </h2>
       {entry?.error && <ErrorMessage message={entry.error} onRetry={() => load(repoId, issueId)} />}
       {entry?.loading && !entry.data.length && <Spinner />}
       {entry && !entry.loading && !entry.error && !entry.data.length && (
         <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
-          Chưa có bình luận. Bắt đầu trao đổi về issue này.
+          {t("comments.noCommentsYetStartADiscussionAbout")}
         </p>
       )}
       {entry?.data.map((comment) => (
@@ -62,7 +64,7 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
                 <span className="text-sm font-medium">{comment.author.name}</span>
                 <p className="text-xs text-muted-foreground">
                   {formatDateTime(comment.createdAt)}
-                  {comment.createdAt !== comment.updatedAt ? " · Đã chỉnh sửa" : ""}
+                  {comment.createdAt !== comment.updatedAt ? t("comments.edited") : ""}
                 </p>
               </div>
             </div>
@@ -71,7 +73,7 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
                 <Button
                   size="sm"
                   variant="ghost"
-                  aria-label="Sửa bình luận"
+                  aria-label={t("comments.editComment")}
                   disabled={busy}
                   onClick={() => setEditing(comment.id)}
                 >
@@ -83,7 +85,7 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
                   size="sm"
                   variant="ghost"
                   className="text-destructive"
-                  aria-label="Xóa bình luận"
+                  aria-label={t("comments.deleteComment")}
                   disabled={busy}
                   onClick={() => {
                     setError(null);
@@ -131,22 +133,20 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
       {deleting && (
         <Modal
           open
-          title="Xóa bình luận"
+          title={t("comments.deleteComment")}
           onClose={() => {
             if (!busy) setDeleting(null);
           }}
         >
-          <p className="mb-4 text-sm">
-            Bình luận và các tệp đính kèm sẽ bị xóa. Bạn muốn tiếp tục?
-          </p>
+          <p className="mb-4 text-sm">{t("comments.thisCommentAndItsAttachmentsWillBe")}</p>
           {error && (
             <p role="alert" className="mb-3 text-sm text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" disabled={busy} onClick={() => setDeleting(null)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
@@ -161,7 +161,7 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
                 }
               }}
             >
-              Xóa bình luận
+              {t("comments.deleteComment")}
             </Button>
           </div>
         </Modal>
