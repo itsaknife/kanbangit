@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import { Avatar, Button, Input } from "@/components/ui";
 import { useAuth } from "@/hooks";
@@ -6,6 +7,7 @@ import { useProfileStore } from "@/stores/profile.store";
 import type { User } from "@/types";
 
 export function ProfileSettings({ user }: { user: User }) {
+  const t = useTranslation();
   const { updateUser } = useAuth();
   const [name, setName] = useState(user.displayName ?? "");
   const [avatar, setAvatar] = useState(user.customAvatarUrl ?? "");
@@ -50,7 +52,7 @@ export function ProfileSettings({ user }: { user: User }) {
     >
       <div className="space-y-5 p-5 sm:p-6">
         <p className="text-sm text-muted-foreground">
-          Tùy chỉnh tên và avatar của bạn trong KanbanGit. Hồ sơ GitHub không thay đổi.
+          {t("auth.customizeYourKanbanGitNameAndAvatarYour")}
         </p>
         <div className="flex items-center gap-4 rounded-lg border bg-muted/30 p-4">
           <Avatar
@@ -67,7 +69,7 @@ export function ProfileSettings({ user }: { user: User }) {
         </div>
         <Input
           id="profile-name"
-          label="Tên hiển thị"
+          label={t("auth.displayName")}
           placeholder={user.name || user.login}
           maxLength={80}
           value={name}
@@ -76,7 +78,7 @@ export function ProfileSettings({ user }: { user: User }) {
         />
         <Input
           id="profile-avatar"
-          label="Tải ảnh avatar"
+          label={t("auth.uploadAvatar")}
           type="file"
           accept="image/png,image/jpeg,image/webp"
           onChange={(e) => {
@@ -87,7 +89,7 @@ export function ProfileSettings({ user }: { user: User }) {
               !["image/png", "image/jpeg", "image/webp"].includes(selected.type) ||
               selected.size > 2 * 1024 * 1024
             ) {
-              setFileError("Chọn ảnh PNG, JPEG hoặc WebP tối đa 2 MB.");
+              setFileError("auth.chooseAPNGJPEGOrWebPImage");
               e.target.value = "";
               return;
             }
@@ -96,22 +98,20 @@ export function ProfileSettings({ user }: { user: User }) {
           }}
           disabled={busy}
         />
-        <p className="text-xs text-muted-foreground">
-          Ảnh PNG, JPEG hoặc WebP, tối đa 2 MB. Ảnh chỉ dùng trong KanbanGit.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("auth.pngJPEGOrWebPUpTo2")}</p>
         {fileError && (
           <p role="alert" className="text-sm text-destructive">
-            {fileError}
+            {t(fileError)}
           </p>
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         {saved && (
           <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
-            Đã lưu hồ sơ.
+            {t("auth.profileSaved")}
           </p>
         )}
       </div>
@@ -126,10 +126,10 @@ export function ProfileSettings({ user }: { user: User }) {
             setFileError("");
           }}
         >
-          Dùng hồ sơ GitHub
+          {t("auth.useGitHubProfile")}
         </Button>
         <Button type="submit" loading={busy}>
-          Lưu thay đổi
+          {t("common.saveChanges")}
         </Button>
       </div>
     </form>

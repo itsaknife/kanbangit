@@ -15,16 +15,25 @@ function load(relative, mocks = {}) {
     },
     fileName: filename,
   });
-  const module = { exports: {} };
+  const compiledModule = { exports: {} };
   const resolve = (name) => {
+    if (name === "@/providers/LanguageProvider") return require("./helpers/i18n.mjs");
+    if (name.endsWith(".json"))
+      return {
+        default: JSON.parse(readFileSync(path.resolve(path.dirname(filename), name), "utf8")),
+      };
     if (Object.hasOwn(mocks, name)) return mocks[name];
     if (name.startsWith("@/")) return load("src/" + name.slice(2) + ".ts", mocks);
     if (name.startsWith("."))
       return load(path.resolve(path.dirname(filename), name + ".ts"), mocks);
     return require(name);
   };
-  new Function("require", "module", "exports", outputText)(resolve, module, module.exports);
-  return module.exports;
+  new Function("require", "module", "exports", outputText)(
+    resolve,
+    compiledModule,
+    compiledModule.exports,
+  );
+  return compiledModule.exports;
 }
 const calendar = load("src/utils/calendar.ts");
 const worklog = load("src/utils/worklog.ts");
@@ -79,10 +88,10 @@ test("calendar date bounds do not discard timezone-specific worklog validation",
   const date = calendar.parseCalendarDate("2026-11-14");
   const start = calendar.replaceCalendarDay("2026-11-15T23:00", date, true);
   const end = calendar.replaceCalendarDay("2026-11-15T01:00", date, true);
-  assert.throws(() => worklog.validateWorklogInput(start, end), /sau/);
+  assert.throws(() => worklog.validateWorklogInput(start, end), /worklogs.endMustBeAfterStart/);
   assert.throws(
     () => worklog.validateWorklogInput("2099-01-01T08:00", "2099-01-01T09:00"),
-    /quá khứ/,
+    /worklogs.onlyPastTimeCanBeLogged/,
   );
 });
 function pickerHarness({ withTime = false, ...props } = {}) {

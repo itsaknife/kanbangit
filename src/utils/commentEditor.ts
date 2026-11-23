@@ -4,7 +4,7 @@ export function wrapSelection(
   end: number,
   prefix: string,
   suffix = prefix,
-  placeholder = "văn bản",
+  placeholder = "text",
 ) {
   const selected = value.slice(start, end) || placeholder;
   return {

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
+
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
@@ -19,6 +21,8 @@ const format = (value: string) =>
   );
 
 export function DateRangePicker({ startDate, endDate, onChange }: DateRangePickerProps) {
+  const t = useTranslation();
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(() => {
     const date = startDate ? toDate(startDate) : new Date();
@@ -65,12 +69,12 @@ export function DateRangePicker({ startDate, endDate, onChange }: DateRangePicke
       <PopoverTrigger asChild>
         <Button variant="secondary" size="sm" className="h-10 gap-2">
           <CalendarDays className="h-4 w-4" />
-          {startDate && endDate ? `${format(startDate)} – ${format(endDate)}` : "Hạn hoàn thành"}
+          {startDate && endDate ? `${format(startDate)} – ${format(endDate)}` : t("common.dueDate")}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[21rem] p-3">
         <div className="mb-3 flex items-center justify-between border-b pb-3">
-          <span className="text-sm font-semibold">Khoảng thời gian</span>
+          <span className="text-sm font-semibold">{t("common.dateRange")}</span>
           <Button
             variant="ghost"
             size="sm"
@@ -82,7 +86,7 @@ export function DateRangePicker({ startDate, endDate, onChange }: DateRangePicke
               onChange({ startDate: value, endDate: value });
             }}
           >
-            Hôm nay
+            {t("common.today")}
           </Button>
         </div>
         <div className="flex items-center justify-between pb-3">
@@ -91,27 +95,38 @@ export function DateRangePicker({ startDate, endDate, onChange }: DateRangePicke
             size="sm"
             className="h-8 w-8 p-0"
             onClick={() => shift(-1)}
-            aria-label="Tháng trước"
+            aria-label={t("common.previousMonth")}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span className="text-sm font-semibold">
-            {new Intl.DateTimeFormat("vi-VN", { month: "long", year: "numeric" }).format(cursor)}
+            {new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-GB", {
+              month: "long",
+              year: "numeric",
+            }).format(cursor)}
           </span>
           <Button
             variant="ghost"
             size="sm"
             className="h-8 w-8 p-0"
             onClick={() => shift(1)}
-            aria-label="Tháng sau"
+            aria-label={t("common.nextMonth")}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-          {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
+          {[
+            "common.monShort",
+            "common.tueShort",
+            "common.wedShort",
+            "common.thuShort",
+            "common.friShort",
+            "common.satShort",
+            "common.sunShort",
+          ].map((day) => (
             <span key={day} className="py-1">
-              {day}
+              {t(day)}
             </span>
           ))}
           {days.map((day, index) =>
@@ -141,7 +156,7 @@ export function DateRangePicker({ startDate, endDate, onChange }: DateRangePicke
         <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
           {draftEnd
             ? `${format(draftStart)} – ${format(draftEnd)}`
-            : "Chọn ngày bắt đầu và ngày kết thúc"}
+            : t("dashboard.selectStartAndEndDates")}
         </p>
       </PopoverContent>
     </Popover>

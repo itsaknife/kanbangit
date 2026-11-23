@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { useAuth } from "@/hooks";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { CreateRepositoryForm } from "./CreateRepositoryForm";
 import { ImportRepositoryDialog } from "./ImportRepositoryDialog";
 
 export function RepositoryList() {
+  const t = useTranslation();
   const { user } = useAuth();
   const githubLinked = !!user?.identities?.some((i) => i.provider === "GITHUB");
   const { repositories, loading, error, reload, connect } = useRepositories();
@@ -53,8 +55,8 @@ export function RepositoryList() {
       <>
         {actions}
         <EmptyState
-          title="Chưa có Project nào"
-          description="Tạo Project KanbanGit hoặc kết nối repository GitHub để bắt đầu."
+          title={t("repositories.emptyTitle")}
+          description={t("repositories.emptyDescription")}
         />
       </>
     );

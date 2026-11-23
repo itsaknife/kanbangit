@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { useId, useState } from "react";
 import { CalendarDays, Clock3 } from "lucide-react";
@@ -44,6 +45,7 @@ function CalendarPicker({
   appearance = "field",
   withTime,
 }: DatePickerProps & { withTime: boolean }) {
+  const t = useTranslation();
   const generatedId = useId();
   const controlId = id ?? name ?? generatedId;
   const [open, setOpen] = useState(false);
@@ -57,7 +59,7 @@ function CalendarPicker({
         htmlFor={controlId}
         className={appearance === "pill" ? "sr-only" : "text-sm font-medium"}
       >
-        {label}
+        {t(label)}
       </label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -65,8 +67,8 @@ function CalendarPicker({
             id={controlId}
             type="button"
             disabled={disabled}
-            aria-label={required ? label + " (bắt buộc)" : label}
-            title={display || label}
+            aria-label={required ? t(label) + t("common.required") : t(label)}
+            title={display || t(label)}
             className={cn(
               appearance === "pill"
                 ? "inline-flex h-8 max-w-[15rem] items-center gap-2 rounded-full border bg-muted/30 px-3 text-xs outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
@@ -86,9 +88,11 @@ function CalendarPicker({
             <span className="truncate">
               {appearance === "pill"
                 ? display
-                  ? (placeholder || label) + " · " + display
-                  : placeholder || label
-                : display || placeholder || (withTime ? "Chọn ngày và giờ" : "Chọn ngày")}
+                  ? t(placeholder || label) + " · " + display
+                  : t(placeholder || label)
+                : display ||
+                  (placeholder ? t(placeholder) : "") ||
+                  (withTime ? t("common.selectDateAndTime") : t("common.selectDate"))}
             </span>
             {appearance !== "pill" && (
               <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -99,7 +103,7 @@ function CalendarPicker({
           align="start"
           sideOffset={6}
           className="w-auto max-w-[calc(100vw-2rem)] p-0"
-          aria-label={label}
+          aria-label={t(label)}
         >
           <Calendar
             mode="single"
@@ -120,11 +124,11 @@ function CalendarPicker({
             <div className="space-y-2 border-t px-3 py-3">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Clock3 className="size-3.5" />
-                Giờ Việt Nam · UTC+7
+                {t("common.vietnamTimeUTC7")}
               </div>
               <Input
                 id={controlId + "-time"}
-                aria-label={"Giờ " + label.toLowerCase()}
+                aria-label={t("common.time2") + label.toLowerCase()}
                 type="time"
                 className="[color-scheme:light] dark:[color-scheme:dark]"
                 step={
@@ -153,17 +157,19 @@ function CalendarPicker({
                   setOpen(false);
                 }}
               >
-                Xóa ngày
+                {t("common.clearDate")}
               </Button>
             ) : (
-              <span className="text-xs text-muted-foreground">Chọn ngày, sau đó chọn giờ</span>
+              <span className="text-xs text-muted-foreground">
+                {t("common.selectADateThenATime")}
+              </span>
             )}
             <Button
               size="sm"
               variant={withTime ? "primary" : "ghost"}
               onClick={() => setOpen(false)}
             >
-              Xong
+              {t("common.doneSelection")}
             </Button>
           </div>
         </PopoverContent>

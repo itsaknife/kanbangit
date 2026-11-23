@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
 import { useEffect, useState } from "react";
 import { CalendarDays, Clock3 } from "lucide-react";
 import { Button, DatePicker, ErrorMessage, Modal, Select, Spinner } from "@/components/ui";
@@ -12,6 +13,8 @@ import { WorklogRows } from "./WorklogRows";
 import { WorklogForm } from "./WorklogForm";
 import { useCollaborationRefresh } from "@/hooks/useCollaborationRefresh";
 export function TimePage() {
+  const t = useTranslation();
+  const { language } = useLanguage();
   const repoId = useRepoId();
   const [query, setQuery] = useState<TimeQuery>({ period: "week" }),
     [period, setPeriod] = useState("week"),
@@ -43,12 +46,12 @@ export function TimePage() {
       <header>
         <h1 className="flex items-center gap-2 text-xl font-semibold">
           <Clock3 className="h-5 w-5" />
-          Thời gian
+          {t("common.time")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {membership?.canManage
-            ? "Theo dõi thời gian của repository và từng thành viên."
-            : "Theo dõi thời gian làm việc của bạn."}
+            ? t("worklogs.trackProjectAndMemberTime")
+            : t("worklogs.trackYourWorkingTime")}
         </p>
       </header>
       <form
@@ -56,7 +59,7 @@ export function TimePage() {
         onSubmit={(e) => {
           e.preventDefault();
           if (period === "custom" && (!from || !to || from > to)) {
-            setFilterError("Chọn đủ khoảng ngày hợp lệ: từ ngày không được sau đến ngày.");
+            setFilterError("worklogs.chooseAValidDateRangeStartDate");
             return;
           }
           setFilterError(null);
@@ -69,28 +72,28 @@ export function TimePage() {
       >
         <div className="w-44">
           <Select
-            label="Khoảng thời gian"
+            label={t("common.dateRange")}
             value={period}
             onChange={setPeriod}
             options={[
-              { value: "week", label: "Tuần này" },
-              { value: "month", label: "Tháng này" },
-              { value: "custom", label: "Tùy chỉnh" },
-              { value: "all", label: "Toàn bộ" },
+              { value: "week", label: t("common.thisWeek") },
+              { value: "month", label: t("worklogs.thisMonth") },
+              { value: "custom", label: t("worklogs.custom") },
+              { value: "all", label: t("worklogs.allTime") },
             ]}
           />
         </div>
         {membership?.canManage && (
           <div className="w-52">
             <Select
-              label="Thành viên"
+              label={t("common.members")}
               value={memberId}
               onChange={setMemberId}
               options={[
-                { value: "", label: "Tất cả thành viên" },
+                { value: "", label: t("worklogs.allMembers") },
                 ...(membership.members ?? []).map((m) => ({
                   value: m.id,
-                  label: m.login + (m.isActive ? "" : " · Ngừng hoạt động"),
+                  label: m.login + (m.isActive ? "" : t("worklogs.inactive")),
                 })),
               ]}
             />
@@ -100,7 +103,7 @@ export function TimePage() {
           <>
             <DatePicker
               id="time-from"
-              label="Từ ngày"
+              label={t("worklogs.from")}
               required
               value={from}
               max={to || undefined}
@@ -108,7 +111,7 @@ export function TimePage() {
             />
             <DatePicker
               id="time-to"
-              label="Đến ngày"
+              label={t("worklogs.to")}
               required
               min={from}
               value={to}
@@ -117,7 +120,7 @@ export function TimePage() {
           </>
         )}
         <Button type="submit" variant="secondary" loading={entry?.loading}>
-          Áp dụng
+          {t("worklogs.apply")}
         </Button>
         <span className="pb-2 text-xs text-muted-foreground">Asia/Ho_Chi_Minh · UTC+7</span>
       </form>
@@ -128,9 +131,11 @@ export function TimePage() {
         <>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg border bg-card p-5">
-              <p className="text-xs text-muted-foreground">Tổng thời gian trong khoảng đã chọn</p>
+              <p className="text-xs text-muted-foreground">
+                {t("worklogs.totalTimeInSelectedRange")}
+              </p>
               <p className="mt-3 text-2xl font-semibold">
-                {formatDuration(entry.data.totalMinutes)}
+                {t(formatDuration(entry.data.totalMinutes, language))}
               </p>
             </div>
             <div className="rounded-lg border bg-card p-5">
@@ -142,13 +147,15 @@ export function TimePage() {
             <section className="rounded-lg border bg-card p-4">
               <h2 className="mb-4 flex items-center gap-2 text-sm font-medium">
                 <CalendarDays className="h-4 w-4" />
-                Phân bổ theo ngày
+                {t("worklogs.dailyBreakdown")}
               </h2>
               <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                 {entry.data.daily.map((day) => (
                   <div key={day.date} className="flex justify-between gap-4 border-b pb-2 text-sm">
                     <span className="text-muted-foreground">{formatDate(day.date)}</span>
-                    <span className="font-medium">{formatDuration(day.durationMinutes)}</span>
+                    <span className="font-medium">
+                      {t(formatDuration(day.durationMinutes, language))}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -170,7 +177,7 @@ export function TimePage() {
       {editing && entry?.data && (
         <Modal
           open
-          title="Sửa worklog"
+          title={t("worklogs.editWorklog")}
           onClose={() => {
             if (!busy) setEditing(null);
           }}
@@ -193,22 +200,24 @@ export function TimePage() {
       {deleting && (
         <Modal
           open
-          title="Xóa worklog"
+          title={t("worklogs.deleteWorklog")}
           onClose={() => {
             if (!busy) setDeleting(null);
           }}
         >
           <p className="mb-5 text-sm">
-            Xóa worklog của {deleting.member.name}? Thao tác này không thể hoàn tác.
+            {t("worklogs.deleteWorklogBy")}
+            {deleting.member.name}
+            {t("worklogs.thisCannotBeUndone")}
           </p>
           {error && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" disabled={busy} onClick={() => setDeleting(null)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button
               variant="danger"
@@ -223,7 +232,7 @@ export function TimePage() {
                 }
               }}
             >
-              Xóa
+              {t("common.delete2")}
             </Button>
           </div>
         </Modal>

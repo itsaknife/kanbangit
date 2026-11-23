@@ -1,0 +1,20 @@
+{
+  "refreshSync": "Làm mới đồng bộ",
+  "lastSynced": "Đồng bộ gần nhất",
+  "neverSynced": "Chưa đồng bộ",
+  "retryCount": "Số lần thử lại",
+  "nextRetry": "Thử lại lúc",
+  "retrySync": "Thử lại",
+  "queuedIssues": "Đã đưa {value0} issue vào hàng đợi.",
+  "kanbangitProjectsDoNotUseGitHubSync": "Project KanbanGit không sử dụng GitHub Sync",
+  "onlyTheOwnerCanViewTheSync": "Chỉ Owner được xem Sync Queue",
+  "issuesPendingOrRequiringAttention": "issue đang chờ hoặc cần xử lý",
+  "refresh": "Làm mới",
+  "retryIssuesRequiringAttention": "Thử lại",
+  "noPendingIssues": "Không có issue chờ đồng bộ",
+  "allIssuesAreSyncedWithGitHub": "Các issue đã được đồng bộ với GitHub.",
+  "previous": "Trước",
+  "syncedWithGitHub": "Đã đồng bộ GitHub",
+  "pendingGitHubSync": "Chờ đồng bộ GitHub",
+  "syncNeedsAttention": "Cần xử lý đồng bộ"
+}

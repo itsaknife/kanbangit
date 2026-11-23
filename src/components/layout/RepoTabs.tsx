@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,12 +10,13 @@ import type { Ref } from "react";
 
 /** Hai chế độ xem công việc và toolbar dùng chung. */
 export function RepoTabs({ toolbarRef }: { toolbarRef?: Ref<HTMLDivElement> }) {
+  const t = useTranslation();
   const repoId = useRepoId();
   const pathname = usePathname();
 
   const tabs = [
-    { href: ROUTES.board(repoId), label: "Bảng Kanban" },
-    { href: ROUTES.issues(repoId), label: "Danh sách issue" },
+    { href: ROUTES.board(repoId), label: t("common.kanbanBoard") },
+    { href: ROUTES.issues(repoId), label: t("common.issueList2") },
   ];
 
   return (
@@ -22,7 +24,7 @@ export function RepoTabs({ toolbarRef }: { toolbarRef?: Ref<HTMLDivElement> }) {
       {(pathname.startsWith(ROUTES.board(repoId)) ||
         pathname.startsWith(ROUTES.issues(repoId))) && (
         <div className="flex items-end justify-between gap-3 border-b">
-          <nav aria-label="Chế độ xem công việc" className="flex min-w-0 gap-1">
+          <nav aria-label={t("common.issueViews")} className="flex min-w-0 gap-1">
             {tabs.map((tab) => (
               <Link
                 key={tab.href}
@@ -35,7 +37,7 @@ export function RepoTabs({ toolbarRef }: { toolbarRef?: Ref<HTMLDivElement> }) {
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
-                {tab.label}
+                {t(tab.label)}
               </Link>
             ))}
           </nav>

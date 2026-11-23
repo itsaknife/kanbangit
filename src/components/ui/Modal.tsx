@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -10,29 +11,32 @@ interface ModalProps {
   title: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  size?: "sm" | "lg";
 }
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({ open, title, onClose, children, size = "lg" }: ModalProps) {
+  const t = useTranslation();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 grid min-w-0 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-4xl",
+            "fixed left-1/2 top-1/2 z-50 grid min-w-0 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)]",
+            size === "sm" ? "max-w-lg" : "max-w-4xl",
             "-translate-x-1/2 -translate-y-1/2 overflow-x-hidden overflow-y-auto rounded-xl border bg-background shadow-lg",
             "focus:outline-none",
           )}
         >
           <DialogPrimitive.Close
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("common.close")}
             className="absolute right-4 top-3 z-10 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <X className="h-4 w-4" />
           </DialogPrimitive.Close>
           <DialogPrimitive.Title className="border-b px-5 py-3 text-base font-semibold">
-            {title}
+            {typeof title === "string" ? t(title) : title}
           </DialogPrimitive.Title>
           <div className="min-w-0 px-5 py-5 sm:px-6">{children}</div>
         </DialogPrimitive.Content>

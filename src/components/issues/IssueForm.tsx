@@ -1,6 +1,8 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTrackersStore } from "@/stores/trackers.store";
+import { useTeamsStore } from "@/stores/teams.store";
 import {
   Avatar,
   Button,
@@ -31,6 +33,7 @@ interface IssueFormValues {
   parentId: string;
   status: IssueStatus;
   trackerId: string;
+  teamId: string;
 }
 interface IssueFormProps {
   initialValues?: Partial<IssueFormValues>;
@@ -54,6 +57,7 @@ export function IssueForm({
   layout = "dialog",
   properties,
 }: IssueFormProps) {
+  const t = useTranslation();
   const repoId = useRepoId();
   const [values, setValues] = useState<IssueFormValues>({
     title: "",
@@ -65,9 +69,15 @@ export function IssueForm({
     parentId: "",
     status: "todo",
     trackerId: "",
+    teamId: "",
     ...initialValues,
   });
   const { assignees, loading: assigneesLoading, error: assigneesError } = useAssignees(repoId);
+  const teams = useTeamsStore((s) => s.byProject[repoId]);
+  const loadTeams = useTeamsStore((s) => s.load);
+  useEffect(() => {
+    void loadTeams(repoId);
+  }, [repoId, loadTeams]);
   const issueState = useIssuesStore((s) => s.byRepository[repoId]);
   const fetchIssues = useIssuesStore((s) => s.fetchIssues);
   useEffect(() => {
@@ -95,6 +105,10 @@ export function IssueForm({
   };
   const buildPayload = (): CreateIssuePayload => ({
     trackerId,
+    // Keep the historical team when only unrelated fields are edited.
+    ...(values.teamId !== (initialValues?.teamId ?? "") || !issueId
+      ? { teamId: values.teamId || null }
+      : {}),
     title: values.title.trim(),
     body: initialValues ? values.body.trim() : values.body.trim() || undefined,
     assigneeId: values.assigneeId || null,
@@ -119,15 +133,15 @@ export function IssueForm({
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!values.title.trim()) {
-      setError("Vui lòng nhập tiêu đề");
+      setError("issues.pleaseEnterATitle");
       return;
     }
     if (!trackerId || !trackerOptions.some((tracker) => tracker.id === trackerId)) {
-      setError("Cần chọn Tracker đang hoạt động.");
+      setError("issues.selectAnActiveTracker");
       return;
     }
     if (values.startDate && values.endDate && values.startDate > values.endDate) {
-      setError("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
+      setError("issues.endDateMustBeOnOrAfter");
       return;
     }
     const estimate = Number(values.estimateHours) * 60;
@@ -135,7 +149,7 @@ export function IssueForm({
       values.estimateHours !== "" &&
       (!Number.isSafeInteger(estimate) || estimate < 0 || estimate % 30 !== 0)
     ) {
-      setError("Ước lượng phải là số giờ không âm, theo bước 0,5 giờ.");
+      setError("issues.estimateMustBeNonnegativeInHalfHour");
       return;
     }
     setError(null);
@@ -150,14 +164,16 @@ export function IssueForm({
   const assigneeOptions = [
     {
       value: "",
-      label: "Chưa được giao",
+      label: t("issues.unassigned2"),
       icon: <UserRound className="h-4 w-4 text-muted-foreground" />,
     },
     ...(values.assigneeId && !assignees.some((person) => person.id === values.assigneeId)
       ? [
           {
             value: values.assigneeId,
-            label: `${initialAssignee?.login ?? "Người thực hiện hiện tại"} (không còn khả dụng)`,
+            label: t("issues.unavailable", {
+              value0: initialAssignee?.login ?? "issues.currentAssignee",
+            }),
             icon: initialAssignee ? (
               <Avatar src={initialAssignee.avatarUrl} alt="" size={20} />
             ) : undefined,
@@ -178,8 +194,8 @@ export function IssueForm({
   const descriptionField = (
     <Textarea
       name="body"
-      label={dialog ? undefined : "Mô tả"}
-      aria-label="Mô tả"
+      label={dialog ? undefined : t("common.description")}
+      aria-label={t("common.description")}
       labelLayout={controlLabelLayout}
       rows={layout === "page" ? 7 : 4}
       maxLength={65000}
@@ -188,7 +204,7 @@ export function IssueForm({
           ? "min-h-32 resize-y border-0 bg-transparent px-0 leading-7 shadow-none focus-visible:bg-muted/20 focus-visible:ring-0"
           : "min-h-36 resize-y border-0 bg-transparent px-0 leading-6 shadow-none focus-visible:bg-muted/20 focus-visible:ring-0"
       }
-      placeholder="Thêm mô tả..."
+      placeholder={t("common.addADescription")}
       value={values.body}
       onChange={(event) => updateValue("body", event.target.value)}
     />
@@ -198,11 +214,11 @@ export function IssueForm({
       <fieldset disabled={checking || submitting} className="min-w-0 space-y-5 disabled:opacity-70">
         <Input
           name="title"
-          aria-label="Tiêu đề"
+          aria-label={t("issues.title")}
           labelLayout={controlLabelLayout}
           required
           maxLength={256}
-          placeholder="Tiêu đề issue"
+          placeholder={t("issues.issueTitle")}
           value={values.title}
           className={
             dialog
@@ -214,7 +230,7 @@ export function IssueForm({
         />
         {dialog && descriptionField}
         <section
-          aria-label="Thuộc tính issue"
+          aria-label={t("issues.issueProperties")}
           className={
             dialog
               ? "space-y-3"
@@ -229,9 +245,30 @@ export function IssueForm({
             }
           >
             {properties}
+            <Select
+              label="Team"
+              labelLayout={controlLabelLayout}
+              appearance={controlAppearance}
+              value={values.teamId}
+              disabled={teams?.loading || !!teams?.error}
+              options={[
+                { value: "", label: t("issues.noTeam") },
+                ...(teams?.data ?? []).map((t) => ({ value: t.id, label: t.name })),
+                ...(values.teamId && !teams?.data.some((t) => t.id === values.teamId)
+                  ? [
+                      {
+                        value: values.teamId,
+                        label: t("issues.currentTeamUnavailable"),
+                        disabled: true,
+                      },
+                    ]
+                  : []),
+              ]}
+              onChange={(value) => updateValue("teamId", value)}
+            />
             {!properties && (
               <Select
-                label="Trạng thái"
+                label={t("common.status")}
                 labelLayout={controlLabelLayout}
                 appearance={controlAppearance}
                 value={values.status}
@@ -253,13 +290,17 @@ export function IssueForm({
               labelLayout={controlLabelLayout}
               appearance={controlAppearance}
               aria-label="Tracker"
-              placeholder={trackerState?.loading ? "Đang tải tracker..." : "Chọn tracker"}
+              placeholder={
+                trackerState?.loading ? t("issues.loadingTrackers") : t("issues.selectTracker")
+              }
               options={trackerOptions.map((tracker) => ({
                 value: tracker.id,
-                label: tracker.name + (tracker.isActive ? "" : " (Đã vô hiệu hóa)"),
+                label: tracker.name + (tracker.isActive ? "" : t("issues.disabled")),
                 icon: <TrackerIcon tracker={tracker} />,
                 description:
-                  tracker.prefix + " · " + (tracker.isActive ? "Đang hoạt động" : "Đã vô hiệu hóa"),
+                  tracker.prefix +
+                  " · " +
+                  (tracker.isActive ? t("common.active") : t("common.disabled2")),
                 disabled: !tracker.isActive,
               }))}
               value={trackerId}
@@ -267,18 +308,18 @@ export function IssueForm({
               onChange={(value) => setValues((current) => ({ ...current, trackerId: value }))}
             />
             <Select
-              label="Người thực hiện"
+              label={t("issues.assignee")}
               labelLayout={controlLabelLayout}
               appearance={controlAppearance}
-              aria-label="Người thực hiện"
+              aria-label={t("issues.assignee")}
               options={assigneeOptions}
               value={values.assigneeId}
               onChange={(value) => setValues((current) => ({ ...current, assigneeId: value }))}
               disabled={assigneesLoading}
-              placeholder={assigneesLoading ? "Đang tải thành viên..." : "Chưa được giao"}
+              placeholder={assigneesLoading ? t("issues.loadingMembers") : t("issues.unassigned2")}
             />
             <Select
-              label="Issue cha"
+              label={t("common.parentIssue2")}
               labelLayout={controlLabelLayout}
               appearance={controlAppearance}
               value={values.parentId}
@@ -286,7 +327,7 @@ export function IssueForm({
               options={[
                 {
                   value: "",
-                  label: dialog ? "Issue cha" : "Không có issue cha",
+                  label: dialog ? t("common.parentIssue2") : t("issues.noParentIssue"),
                   icon: dialog ? (
                     <GitBranch className="size-3.5 text-muted-foreground" />
                   ) : undefined,
@@ -306,8 +347,8 @@ export function IssueForm({
             />
             <DatePicker
               name="startDate"
-              placeholder={dialog ? "Bắt đầu" : undefined}
-              label="Ngày bắt đầu"
+              placeholder={dialog ? t("common.start") : undefined}
+              label={t("issues.startDate")}
               labelLayout={controlLabelLayout}
               appearance={controlAppearance}
               value={values.startDate}
@@ -316,8 +357,8 @@ export function IssueForm({
             />
             <DatePicker
               name="endDate"
-              placeholder={dialog ? "Kết thúc" : undefined}
-              label="Ngày kết thúc"
+              placeholder={dialog ? t("common.end") : undefined}
+              label={t("issues.endDate")}
               labelLayout={controlLabelLayout}
               appearance={controlAppearance}
               value={values.endDate}
@@ -330,22 +371,24 @@ export function IssueForm({
                   <Button
                     variant="secondary"
                     size="sm"
-                    aria-label="Ước lượng (giờ)"
+                    aria-label={t("issues.estimateHours")}
                     className="h-8 max-w-full rounded-full bg-muted/30 px-3 text-xs font-normal"
                   >
                     <Clock3 className="size-3.5 text-muted-foreground" />
-                    {values.estimateHours === "" ? "Ước lượng" : values.estimateHours + " giờ"}
+                    {values.estimateHours === ""
+                      ? t("common.estimate")
+                      : values.estimateHours + t("issues.hours")}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-64 space-y-3" aria-label="Ước lượng (giờ)">
+                <PopoverContent className="w-64 space-y-3" aria-label={t("issues.estimateHours")}>
                   <Input
                     name="estimateHours"
-                    label="Estimate (h)"
+                    label={t("common.estimateHours")}
                     type="number"
                     min={0}
                     step={0.5}
                     value={values.estimateHours}
-                    placeholder="Chưa ước lượng"
+                    placeholder="---"
                     disabled={checking || submitting}
                     onChange={(event) => updateValue("estimateHours", event.target.value)}
                     onKeyDown={(event) => {
@@ -355,7 +398,9 @@ export function IssueForm({
                       }
                     }}
                   />
-                  <p className="text-xs text-muted-foreground">Nhập số giờ theo bước 0,5.</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("issues.enterHoursInHalfHourIncrements")}
+                  </p>
                   <div className="flex flex-wrap gap-1">
                     {[0.5, 1, 2, 4, 8].map((hours) => (
                       <Button
@@ -380,20 +425,20 @@ export function IssueForm({
                       setEstimateOpen(false);
                     }}
                   >
-                    Bỏ ước lượng
+                    {t("issues.clearEstimate")}
                   </Button>
                 </PopoverContent>
               </Popover>
             ) : (
               <Input
                 name="estimateHours"
-                label="Estimate (h)"
+                label={t("common.estimateHours")}
                 labelLayout={controlLabelLayout}
                 type="number"
                 min={0}
                 step={0.5}
                 value={values.estimateHours}
-                placeholder="Chưa ước lượng"
+                placeholder="---"
                 className="h-9 border-0 bg-transparent px-2 shadow-none hover:bg-accent/50"
                 onChange={(event) => updateValue("estimateHours", event.target.value)}
               />
@@ -403,21 +448,29 @@ export function IssueForm({
                 label="Label"
                 labelLayout={controlLabelLayout}
                 appearance={controlAppearance}
-                aria-label="Label (tạm chưa sử dụng)"
+                aria-label={t("issues.labelNotAvailableYet")}
                 options={[]}
                 disabled
-                placeholder={dialog ? "Label" : "Chưa sử dụng"}
+                placeholder={dialog ? "Label" : t("issues.notUsed")}
               />
             </div>
           </div>
           {assigneesError && (
             <p role="alert" className="mt-2 text-sm text-destructive">
-              {assigneesError}
+              {t(assigneesError)}
+            </p>
+          )}
+          {teams?.error && (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {t(teams.error)}{" "}
+              <button type="button" className="underline" onClick={() => void loadTeams(repoId)}>
+                {t("common.retry")}
+              </button>
             </p>
           )}
           {issueState?.error && (
             <p role="alert" className="mt-2 text-sm text-destructive">
-              {issueState.error}
+              {t(issueState.error)}
             </p>
           )}
         </section>
@@ -433,23 +486,23 @@ export function IssueForm({
       )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
-      {trackerState?.error && <p role="alert">{trackerState.error}</p>}
+      {trackerState?.error && <p role="alert">{t(trackerState.error)}</p>}
       {trackerState?.loaded && !activeTrackers.length && (
-        <p role="status">Không có Tracker hoạt động. Hãy nhờ Owner kích hoạt Tracker.</p>
+        <p role="status">{t("issues.noActiveTrackersAskTheOwnerTo")}</p>
       )}
       <div className="flex justify-end gap-2 border-t pt-4">
         <Button variant="secondary" disabled={checking || submitting} onClick={onCancel}>
-          Hủy
+          {t("common.cancel")}
         </Button>
         <Button
           type="submit"
           disabled={!trackerId || !trackerOptions.some((tracker) => tracker.id === trackerId)}
           loading={checking || submitting}
         >
-          {checking ? "Đang kiểm tra trùng..." : submitLabel}
+          {checking ? t("issues.checkingForDuplicates") : submitLabel}
         </Button>
       </div>
     </form>

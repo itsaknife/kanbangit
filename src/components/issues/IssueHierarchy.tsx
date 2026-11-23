@@ -1,6 +1,8 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
 import Link from "next/link";
 import { useState } from "react";
+import { Link2, Plus, Unlink, ListChecks } from "lucide-react";
 import { Button, ErrorMessage, Modal, Select, Spinner } from "@/components/ui";
 import { ROUTES, SOCKET_EVENTS, STATUS_TITLES } from "@/constants";
 import { useAsync } from "@/hooks/useAsync";
@@ -9,10 +11,12 @@ import { useSocketEvent } from "@/hooks/useSocketEvent";
 import { useIssuesStore } from "@/stores/issues.store";
 import type { Issue, IssueEventPayload } from "@/types";
 import { getErrorMessage } from "@/utils";
-import { formatEstimateHours } from "@/utils/formatEstimateHours";
+import { formatEstimateDuration } from "@/utils/worklog";
 import { CreateIssueModal } from "./CreateIssueModal";
 
 export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue }) {
+  const t = useTranslation();
+  const { language } = useLanguage();
   const loadSubIssues = useIssuesStore((s) => s.loadSubIssues);
   const setParent = useIssuesStore((s) => s.setParent);
   const cascadeClose = useIssuesStore((s) => s.cascadeClose);
@@ -32,11 +36,13 @@ export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue
     [repoId, issue.id, issue.updatedAt, issue.subIssueEstimateMinutes],
   );
   const [childId, setChildId] = useState("");
+  const [linkingChild, setLinkingChild] = useState(false);
   const refreshChildren = ({ repoId: id }: IssueEventPayload) => {
     if (id === repoId) reload();
   };
   useSocketEvent<IssueEventPayload>(SOCKET_EVENTS.issueUpdated, refreshChildren);
   useSocketEvent<IssueEventPayload>(SOCKET_EVENTS.issueCreated, refreshChildren);
+  useSocketEvent<IssueEventPayload>(SOCKET_EVENTS.issueDeleted, refreshChildren);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -48,6 +54,7 @@ export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue
       await loadIssue(repoId, issue.id);
       reload();
       setChildId("");
+      setLinkingChild(false);
       setConfirmClose(false);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -60,12 +67,33 @@ export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue
   );
   const parent = issue.parent ?? issues?.find((item) => item.id === issue.parentId);
   return (
-    <section className="space-y-4 border-t pt-6" aria-label="Quan hệ issue">
+    <section className="space-y-4 border-t pt-6" aria-label={t("issues.issueRelationships")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Issue con</h2>
-        <Button variant="secondary" size="sm" onClick={() => setCreatingChild(true)}>
-          Tạo issue con
-        </Button>
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          Sub issue
+          {children && (
+            <span className="text-xs font-normal text-muted-foreground">{children.length}</span>
+          )}
+        </h2>
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => setLinkingChild((open) => !open)}
+            aria-expanded={linkingChild}
+          >
+            <Link2 className="h-3.5 w-3.5" /> {t("issues.linkExistingIssue")}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => setCreatingChild(true)}
+          >
+            <Plus className="h-3.5 w-3.5" /> {t("issues.createSubIssue2")}
+          </Button>
+        </div>
       </div>
       <CreateIssueModal
         open={creatingChild}
@@ -79,95 +107,123 @@ export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue
           return child;
         }}
       />
-      <p className="text-sm text-muted-foreground">
-        Ước lượng riêng: {formatEstimateHours(issue.estimateMinutes)} · Issue con:{" "}
-        {formatEstimateHours(issue.subIssueEstimateMinutes)} · Tổng:{" "}
-        {formatEstimateHours(issue.combinedEstimateMinutes)}
-      </p>
       {issue.parentId && (
         <Link className="block text-sm underline" href={ROUTES.issueDetail(repoId, issue.parentId)}>
-          Issue cha: {parent ? parent.issueCode + " · " + parent.title : issue.parentId}
+          {t("common.parentIssueLabel")}
+          {parent ? parent.issueCode + " · " + parent.title : issue.parentId}
         </Link>
       )}
       {loading && <Spinner />}
       {loadError ? <ErrorMessage message={getErrorMessage(loadError)} onRetry={reload} /> : null}
       {!loading && !loadError && !children?.length && (
-        <p className="text-sm text-muted-foreground">Chưa có issue con.</p>
+        <p className="text-sm text-muted-foreground">{t("issues.noSubIssuesYet")}</p>
       )}
       <ul className="divide-y">
         {children?.map((child) => (
-          <li
-            key={child.id}
-            className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-          >
+          <li key={child.id} className="flex items-center gap-3 py-2 text-sm">
             <Link
-              className="min-w-0 flex-1 hover:underline"
+              className="flex min-w-0 flex-1 flex-col gap-0.5 hover:underline sm:flex-row sm:items-center sm:gap-3"
               href={ROUTES.issueDetail(repoId, child.id)}
             >
-              {child.issueCode} · {child.title}
+              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                {child.issueCode}
+              </span>
+              <span className="truncate">{child.title}</span>
             </Link>
-            <span>{STATUS_TITLES[child.status]}</span>
-            <span>{formatEstimateHours(child.combinedEstimateMinutes)}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {t(STATUS_TITLES[child.status])}
+            </span>
+            <span className="hidden text-xs text-muted-foreground sm:block">
+              {t(formatEstimateDuration(child.combinedEstimateMinutes, language))}
+            </span>
             <Button
-              variant="secondary"
-              size="sm"
+              variant="ghost"
+              size="icon"
+              aria-label={t("issues.unlinkFromParentIssue", { value0: child.issueCode })}
+              title={t("issues.unlinkFromParentIssue2")}
               disabled={busy}
               onClick={() => void run(() => setParent(repoId, child.id, null))}
             >
-              Tách issue con
+              <Unlink className="h-3.5 w-3.5" />
             </Button>
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <Select
-            label="Thêm issue hiện có"
-            value={childId}
-            options={candidates.map((child) => ({
-              value: child.id,
-              label: child.issueCode + " · " + child.title,
-            }))}
-            onChange={setChildId}
-            disabled={busy}
-          />
-        </div>
-        <Button
-          disabled={!childId || busy}
-          onClick={() => void run(() => setParent(repoId, childId, issue.id))}
-        >
-          Thêm issue con
-        </Button>
-        {repository?.canManage && (
-          <Button variant="secondary" disabled={busy} onClick={() => setConfirmClose(true)}>
-            Đóng cả cây issue
+      {linkingChild && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Select
+              label={t("issues.linkExistingIssue")}
+              placeholder={t("issues.selectAnIssueToLink")}
+              value={childId}
+              options={candidates.map((child) => ({
+                value: child.id,
+                label: child.issueCode + " · " + child.title,
+              }))}
+              onChange={setChildId}
+              disabled={busy}
+            />
+          </div>
+          <Button
+            className="h-10"
+            disabled={!childId || busy}
+            onClick={() => void run(() => setParent(repoId, childId, issue.id))}
+          >
+            {t("issues.linkIssue")}
           </Button>
-        )}
-      </div>
-      {error && <ErrorMessage message={error} />}
+          <Button
+            variant="ghost"
+            className="h-10"
+            disabled={busy}
+            onClick={() => setLinkingChild(false)}
+          >
+            {t("common.cancel")}
+          </Button>
+        </div>
+      )}
+      {repository?.canManage && !!children?.length && (
+        <div className="flex justify-end">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setError(null);
+              setConfirmClose(true);
+            }}
+          >
+            <ListChecks className="h-3.5 w-3.5" /> {t("issues.closeIssueAndSubIssues")}
+          </Button>
+        </div>
+      )}
+      {error && <ErrorMessage message={t(error)} />}
       <Modal
-        open={confirmClose}
-        title="Đóng issue và tất cả issue con?"
+        open={confirmClose && repository?.canManage === true}
+        title={t("issues.closeIssueAndAllSubIssues")}
         onClose={() => {
           if (!busy) setConfirmClose(false);
         }}
       >
         <p className="mb-5 text-sm">
-          Thao tác này đóng issue hiện tại và toàn bộ issue con bên dưới.
+          {t("common.close")} {issue.issueCode} {t("issues.andAllNestedSubIssuesTheIssues")}
+        </p>
+        <p className="mb-5 text-sm font-medium text-destructive">
+          {t("issues.allLoggedTimeForThisIssueAnd")}
         </p>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" disabled={busy} onClick={() => setConfirmClose(false)}>
-            Hủy
+            {t("common.cancel")}
           </Button>
           <Button
+            variant="danger"
             loading={busy}
             disabled={!repository?.canManage}
             onClick={() => void run(() => cascadeClose(repoId, issue.id))}
           >
-            Đóng cả cây issue
+            {t("issues.closeAllAndDeleteLoggedTime")}
           </Button>
         </div>
-        {error && <ErrorMessage message={error} />}
+        {error && <ErrorMessage message={t(error)} />}
       </Modal>
     </section>
   );

@@ -1,3 +1,4 @@
+import { LocalizedText } from "@/components/ui/LocalizedText";
 import { LoginCard } from "@/components/auth";
 import { Suspense } from "react";
 
@@ -7,7 +8,7 @@ export default function LoginPage() {
       <Suspense
         fallback={
           <p role="status" className="text-sm text-muted-foreground">
-            Đang tải đăng nhập...
+            <LocalizedText text="common.loadingYourSession" />
           </p>
         }
       >

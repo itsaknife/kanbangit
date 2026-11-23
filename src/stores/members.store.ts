@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { repositoryService } from "@/services";
+import { invitationService } from "@/services/invitation.service";
 import { useRepositoriesStore } from "./repositories.store";
 import type { RepositoryMember } from "@/types/repository.types";
 import { getErrorMessage } from "@/utils";
@@ -16,6 +17,9 @@ interface Store {
   fetch: (id: string) => Promise<void>;
   sync: (id: string) => Promise<void>;
   transfer: (id: string, memberId: string) => Promise<boolean>;
+  add: (id: string, userId: string) => Promise<boolean>;
+  remove: (id: string, memberId: string) => Promise<boolean>;
+  leave: (id: string) => Promise<boolean>;
 }
 const empty = (): Entry => ({
   members: [],
@@ -30,8 +34,31 @@ export const useMembersStore = create<Store>((set, get) => {
     set((s) => ({
       byRepository: { ...s.byRepository, [id]: { ...empty(), ...s.byRepository[id], ...data } },
     }));
+  const mutate = async (id: string, operation: () => Promise<unknown>, leave = false) => {
+    if (get().byRepository[id]?.busy) return false;
+    update(id, { busy: true, error: null });
+    try {
+      await operation();
+      if (leave) {
+        update(id, { members: [], canManage: false });
+        useRepositoriesStore.setState((s) => ({
+          repositories: s.repositories.filter((p) => p.id !== id),
+          details: Object.fromEntries(Object.entries(s.details).filter(([key]) => key !== id)),
+        }));
+      } else await get().fetch(id);
+      return true;
+    } catch (error) {
+      update(id, { error: getErrorMessage(error) });
+      return false;
+    } finally {
+      update(id, { busy: false });
+    }
+  };
   return {
     byRepository: {},
+    add: (id, userId) => mutate(id, () => invitationService.addMember(id, userId)),
+    remove: (id, memberId) => mutate(id, () => invitationService.removeMember(id, memberId)),
+    leave: (id) => mutate(id, () => invitationService.leave(id), true),
     fetch: async (id) => {
       const version = (versions.get(id) ?? 0) + 1;
       versions.set(id, version);

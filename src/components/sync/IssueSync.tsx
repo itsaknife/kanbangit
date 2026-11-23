@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useCallback, useState } from "react";
 import { AlertCircle, Check, Clock3, RefreshCw } from "lucide-react";
 import {
@@ -23,6 +24,7 @@ export function IssueSync({
   issueId: string;
   status: SyncStatus;
 }) {
+  const t = useTranslation();
   const entry = useSyncStore((s) => s.details[syncKey(repoId, issueId)]);
   const load = useSyncStore((s) => s.loadInfo),
     retry = useSyncStore((s) => s.retry);
@@ -46,7 +48,7 @@ export function IssueSync({
       <PopoverContent align="end" className="w-80 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium">GitHub Sync</h2>
-          <Button variant="ghost" size="sm" aria-label="Làm mới đồng bộ" onClick={reload}>
+          <Button variant="ghost" size="sm" aria-label={t("sync.refreshSync")} onClick={reload}>
             <RefreshCw className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -58,20 +60,22 @@ export function IssueSync({
           <>
             <dl className="space-y-3 text-xs">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Trạng thái</dt>
+                <dt className="text-muted-foreground">{t("common.status")}</dt>
                 <dd className={syncStatusClass(current)}>{SYNC_LABELS[current]}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Đồng bộ gần nhất</dt>
-                <dd>{data.lastSyncedAt ? formatDateTime(data.lastSyncedAt) : "Chưa đồng bộ"}</dd>
+                <dt className="text-muted-foreground">{t("sync.lastSynced")}</dt>
+                <dd>
+                  {data.lastSyncedAt ? formatDateTime(data.lastSyncedAt) : t("sync.neverSynced")}
+                </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Số lần retry</dt>
+                <dt className="text-muted-foreground">{t("sync.retryCount")}</dt>
                 <dd>{data.retryCount}/5</dd>
               </div>
               {data.nextRetryAt && (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">Thử lại lúc</dt>
+                  <dt className="text-muted-foreground">{t("sync.nextRetry")}</dt>
                   <dd>{formatDateTime(data.nextRetryAt)}</dd>
                 </div>
               )}
@@ -95,14 +99,14 @@ export function IssueSync({
                 }}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Retry đồng bộ
+                {t("sync.retrySync")}
               </Button>
             )}
           </>
         )}
         {actionError && (
           <p role="alert" className="text-xs text-destructive">
-            {actionError}
+            {t(actionError)}
           </p>
         )}
       </PopoverContent>

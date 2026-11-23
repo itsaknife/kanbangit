@@ -44,3 +44,6 @@ next-env.d.ts
 
 *.md
 *.txt
+
+# Keep the M7 implementation and API handoff reviewable.
+!/docs/m7/*.md

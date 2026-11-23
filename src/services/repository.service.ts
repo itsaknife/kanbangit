@@ -4,6 +4,9 @@ import type { CreateRepositoryPayload, RepositoryMember } from "@/types/reposito
 import type { AvailableRepository } from "@/types/repository.types";
 
 export const repositoryService = {
+  rename: (id: string, name: string) => http.patch<Repository>(`/projects/${id}`, { name }),
+  remove: (id: string, confirmation: string) =>
+    http.delete<{ id: string }>(`/projects/${id}`, { confirmation }),
   available: () => http.get<AvailableRepository[]>("/github/projects/available"),
   import: (githubId: string) => http.post<Repository>("/github/projects/import", { githubId }),
   transferOwner: (repoId: string, memberId: string) =>

@@ -22,7 +22,7 @@ export const issueService = {
       if (Array.isArray(response)) {
         if (page !== 1)
           throw new Error(
-            "API đã đổi cấu trúc dữ liệu trong lúc tải danh sách issue. Hãy tải lại.",
+            "common.theIssueAPIResponseChangedWhileLoading",
           );
         return response;
       }
@@ -34,7 +34,7 @@ export const issueService = {
         response.pagination.totalPages < 0
       ) {
         throw new Error(
-          "API danh sách issue trả dữ liệu không hợp lệ. Hãy khởi động lại backend rồi thử lại.",
+          "common.theIssueAPIReturnedInvalidDataRestart",
         );
       }
       issues.push(...response.data);
@@ -44,6 +44,7 @@ export const issueService = {
     return issues;
   },
   getById: (repoId: string, id: string) => http.get<Issue>(path(repoId, id)),
+  delete: (repoId: string, id: string) => http.delete<{ id: string }>(path(repoId, id)),
   create: (repoId: string, payload: CreateIssuePayload) =>
     http.post<Issue>(`/projects/${repoId}/issues`, payload),
   update: (repoId: string, id: string, payload: UpdateIssuePayload) =>

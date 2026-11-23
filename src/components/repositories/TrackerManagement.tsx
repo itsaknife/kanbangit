@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRepoId, useRepository } from "@/hooks";
 import { useTrackersStore } from "@/stores/trackers.store";
@@ -7,6 +8,7 @@ import type { Tracker, TrackerInput } from "@/types/tracker.types";
 import { TrackerIcon } from "./TrackerIcon";
 const blank: TrackerInput = { name: "", prefix: "", color: "#3B82F6", displayOrder: 0 };
 export function TrackerManagement() {
+  const t = useTranslation();
   const repoId = useRepoId();
   const { repository } = useRepository(repoId);
   const state = useTrackersStore((s) => s.byRepository[repoId]);
@@ -46,18 +48,18 @@ export function TrackerManagement() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Trackers</h1>
-        {repository?.canManage && <Button onClick={() => edit()}>Tạo Tracker</Button>}
+        {repository?.canManage && (
+          <Button onClick={() => edit()}>{t("repositories.createTracker")}</Button>
+        )}
       </div>
       <p className="text-sm text-muted-foreground">
-        Tracker độc lập với GitHub Label. Issue Code giữ nguyên khi đổi Tracker hoặc prefix.
+        {t("repositories.trackersAreIndependentOfGitHubLabelsIssue")}
       </p>
       {state?.loading && <Spinner />}
       {state?.error && <ErrorMessage message={state.error} onRetry={() => fetch(repoId, true)} />}
       {state?.actionError && !open && <ErrorMessage message={state.actionError} />}
       {state?.loaded && !state.items.some((t) => t.isActive) && (
-        <p role="status">
-          Chưa có Tracker hoạt động. Cần Owner kích hoạt ít nhất một Tracker để tạo Issue.
-        </p>
+        <p role="status">{t("repositories.noActiveTrackersTheOwnerMustEnable")}</p>
       )}
       <div className="grid gap-3 md:grid-cols-2">
         {state?.items.map((tracker) => (
@@ -67,7 +69,8 @@ export function TrackerManagement() {
               <h2 className="font-semibold">{tracker.name}</h2>
             </div>
             <p className="text-sm text-muted-foreground">
-              {tracker.prefix} · {tracker.isActive ? "Đang hoạt động" : "Đã vô hiệu hóa"} · Thứ tự{" "}
+              {tracker.prefix} · {tracker.isActive ? t("common.active") : t("common.disabled2")}{" "}
+              {t("repositories.order")}
               {tracker.displayOrder}
             </p>
             {repository?.canManage && (
@@ -78,7 +81,7 @@ export function TrackerManagement() {
                   disabled={state.busy}
                   onClick={() => edit(tracker)}
                 >
-                  Chỉnh sửa
+                  {t("repositories.edit")}
                 </Button>
                 <Button
                   size="sm"
@@ -88,7 +91,7 @@ export function TrackerManagement() {
                     void setActive(repoId, tracker.id, !tracker.isActive).catch(() => {});
                   }}
                 >
-                  {tracker.isActive ? "Vô hiệu hóa" : "Kích hoạt"}
+                  {tracker.isActive ? t("repositories.disable") : t("repositories.enable")}
                 </Button>
               </div>
             )}
@@ -97,14 +100,14 @@ export function TrackerManagement() {
       </div>
       <Modal
         open={open}
-        title={editing ? "Chỉnh sửa Tracker" : "Tạo Tracker"}
+        title={editing ? t("repositories.editTracker") : t("repositories.createTracker")}
         onClose={() => {
           if (!state?.busy) setOpen(false);
         }}
       >
         <form className="space-y-4" onSubmit={submit}>
           <Input
-            label="Tên Tracker"
+            label={t("repositories.trackerName")}
             required
             maxLength={80}
             value={values.name}
@@ -119,17 +122,17 @@ export function TrackerManagement() {
             onChange={(e) => setValues({ ...values, prefix: e.target.value.toUpperCase() })}
           />
           <p className="text-xs text-muted-foreground">
-            Prefix đã sử dụng được giữ cho Tracker này; không đổi mã Issue cũ.
+            {t("repositories.usedPrefixesRemainReservedForThisTracker")}
           </p>
           <Input
-            label="Màu"
+            label={t("repositories.color")}
             type="color"
             required
             value={values.color}
             onChange={(e) => setValues({ ...values, color: e.target.value })}
           />
           <Input
-            label="Thứ tự"
+            label={t("repositories.order2")}
             type="number"
             min={0}
             max={10000}
@@ -140,10 +143,10 @@ export function TrackerManagement() {
           {state?.actionError && <ErrorMessage message={state.actionError} />}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" disabled={state?.busy} onClick={() => setOpen(false)}>
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button type="submit" loading={state?.busy}>
-              Lưu Tracker
+              {t("repositories.saveTracker")}
             </Button>
           </div>
         </form>

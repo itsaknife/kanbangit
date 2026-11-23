@@ -6,13 +6,13 @@ import test from 'node:test';
 import ts from 'typescript';
 const require=createRequire(import.meta.url);
 function load(relative,mocks={}){
- const filename=path.resolve(relative),module={exports:{}};
+ const filename=path.resolve(relative),compiledModule={exports:{}};
  const {outputText}=ts.transpileModule(readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},fileName:filename});
- const resolve=name=>{if(Object.hasOwn(mocks,name))return mocks[name];if(name.startsWith('@/'))return load('src/'+name.slice(2)+'.ts',mocks);if(name.startsWith('.'))return load(path.resolve(path.dirname(filename),name+'.ts'),mocks);return require(name);};
- new Function('require','module','exports',outputText)(resolve,module,module.exports);return module.exports;
+ const resolve=name=>{if(name.endsWith(".json"))return {default:JSON.parse(readFileSync(path.resolve(path.dirname(filename),name),"utf8"))};if(Object.hasOwn(mocks,name))return mocks[name];if(name.startsWith('@/'))return load('src/'+name.slice(2)+'.ts',mocks);if(name.startsWith('.'))return load(path.resolve(path.dirname(filename),name+'.ts'),mocks);return require(name);};
+ new Function('require','module','exports',outputText)(resolve,compiledModule,compiledModule.exports);return compiledModule.exports;
 }
 test('OAuth business codes distinguish collision, ownership, already-linked and expired state',()=>{
- const {identityErrorMessage:m}=load('src/utils/identityError.ts');
+ const {identityErrorMessage:messageKey}=load('src/utils/identityError.ts'); const m=(code)=>{const key=messageKey(code);return key?require('./helpers/i18n.mjs').translate(key):null;};
  assert.match(m('ACCOUNT_EXISTS_WITH_DIFFERENT_PROVIDER'),/đã tồn tại với email/);
  assert.match(m('IDENTITY_OWNED_BY_ANOTHER_USER'),/tài khoản KanbanGit khác/);
  assert.match(m('IDENTITY_ALREADY_LINKED'),/tài khoản KanbanGit hiện tại/);

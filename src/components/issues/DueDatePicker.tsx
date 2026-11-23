@@ -1,8 +1,10 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
+
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
-import { cn } from "@/utils";
+import { cn, formatDate } from "@/utils";
 const pad = (n: number) => String(n).padStart(2, "0");
 const valueOf = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -14,6 +16,8 @@ export function DueDatePicker({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useTranslation();
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"quick" | "calendar">("quick");
   const today = useMemo(() => new Date(), []);
@@ -39,9 +43,7 @@ export function DueDatePicker({
     date.setDate(date.getDate() + daysFromToday);
     choose(date);
   };
-  const label = value
-    ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" }).format(dateOf(value))
-    : "Đặt hạn hoàn thành";
+  const label = value ? formatDate(value) : t("issues.setDueDate");
   const quickMenu = (
     <div className="space-y-1">
       <Button
@@ -50,7 +52,7 @@ export function DueDatePicker({
         className="w-full justify-start font-semibold"
         onClick={() => quick(0)}
       >
-        Hôm nay
+        {t("common.today")}
       </Button>
       <div className="border-t pt-1">
         <Button
@@ -60,7 +62,7 @@ export function DueDatePicker({
           onClick={() => setView("calendar")}
         >
           <CalendarDays className="h-4 w-4" />
-          Tùy chọn...
+          {t("issues.custom")}
         </Button>
         <Button
           variant="ghost"
@@ -69,9 +71,9 @@ export function DueDatePicker({
           onClick={() => quick(1)}
         >
           <CalendarDays className="h-4 w-4 text-muted-foreground" />
-          Ngày mai
+          {t("issues.tomorrow")}
           <span className="ml-auto text-xs text-muted-foreground">
-            {new Intl.DateTimeFormat("vi-VN", {
+            {new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-GB", {
               weekday: "short",
               day: "numeric",
               month: "numeric",
@@ -85,8 +87,8 @@ export function DueDatePicker({
           onClick={() => quick((7 - today.getDay() + 6) % 7)}
         >
           <CalendarDays className="h-4 w-4 text-muted-foreground" />
-          Cuối tuần này
-          <span className="ml-auto text-xs text-muted-foreground">CN</span>
+          {t("issues.thisWeekend")}
+          <span className="ml-auto text-xs text-muted-foreground">{t("common.sunShort")}</span>
         </Button>
         <Button
           variant="ghost"
@@ -95,9 +97,9 @@ export function DueDatePicker({
           onClick={() => quick(7)}
         >
           <CalendarDays className="h-4 w-4 text-muted-foreground" />
-          Sau một tuần
+          {t("issues.inOneWeek")}
           <span className="ml-auto text-xs text-muted-foreground">
-            {new Intl.DateTimeFormat("vi-VN", {
+            {new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-GB", {
               weekday: "short",
               day: "numeric",
               month: "numeric",
@@ -115,7 +117,7 @@ export function DueDatePicker({
             setOpen(false);
           }}
         >
-          Xóa hạn
+          {t("issues.clearDueDate")}
         </Button>
       )}
     </div>
@@ -132,7 +134,10 @@ export function DueDatePicker({
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <span className="text-sm font-semibold">
-          {new Intl.DateTimeFormat("vi-VN", { month: "long", year: "numeric" }).format(month)}
+          {new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-GB", {
+            month: "long",
+            year: "numeric",
+          }).format(month)}
         </span>
         <Button
           variant="ghost"
@@ -144,9 +149,17 @@ export function DueDatePicker({
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-        {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((day) => (
+        {[
+          "common.monShort",
+          "common.tueShort",
+          "common.wedShort",
+          "common.thuShort",
+          "common.friShort",
+          "common.satShort",
+          "common.sunShort",
+        ].map((day) => (
           <span key={day} className="py-1">
-            {day}
+            {t(day)}
           </span>
         ))}
         {days.map((day, index) =>
@@ -173,7 +186,7 @@ export function DueDatePicker({
         className="mt-2 w-full justify-start font-semibold"
         onClick={() => quick(0)}
       >
-        Hôm nay
+        {t("common.today")}
       </Button>
       <Button
         variant="ghost"
@@ -181,7 +194,7 @@ export function DueDatePicker({
         className="mt-1 w-full justify-start"
         onClick={() => setView("quick")}
       >
-        ← Tùy chọn nhanh
+        {t("issues.quickOptions")}
       </Button>
     </div>
   );
@@ -196,7 +209,7 @@ export function DueDatePicker({
       <PopoverTrigger asChild>
         <Button
           variant="secondary"
-          aria-label="Hạn hoàn thành"
+          aria-label={t("common.dueDate")}
           className="h-10 w-full justify-start font-normal shadow-sm"
         >
           <CalendarDays className="h-4 w-4" />

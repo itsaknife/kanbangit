@@ -1,7 +1,8 @@
 "use client";
+import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
 
 import { DayPicker } from "react-day-picker";
-import { vi } from "react-day-picker/locale";
+import { vi, enGB } from "react-day-picker/locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ComponentProps } from "react";
 import { cn } from "@/utils";
@@ -13,12 +14,17 @@ export function Calendar({
   components,
   ...props
 }: ComponentProps<typeof DayPicker>) {
+  const t = useTranslation();
+  const { language } = useLanguage();
   return (
     <DayPicker
-      locale={vi}
+      locale={language === "vi" ? vi : enGB}
       weekStartsOn={1}
       showOutsideDays
-      labels={{ labelPrevious: () => "Tháng trước", labelNext: () => "Tháng sau" }}
+      labels={{
+        labelPrevious: () => t("common.previousMonth"),
+        labelNext: () => t("common.nextMonth"),
+      }}
       className={cn("relative w-fit p-3", className)}
       classNames={{
         months: "flex flex-col gap-4",

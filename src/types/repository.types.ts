@@ -1,4 +1,5 @@
 export interface Repository {
+  displayName?: string;
   providerType: "GITHUB" | "KANBANGIT";
   id: string;
   githubId: string | null;
@@ -32,8 +33,10 @@ export interface CreateRepositoryPayload {
 export interface RepositoryMember {
   id: string;
   repositoryId: string;
-  githubUserId: string;
+  githubUserId: string | null;
   login: string;
+  displayName?: string | null;
+  email?: string | null;
   avatarUrl: string | null;
   userId: string | null;
   role: "OWNER" | "MEMBER";

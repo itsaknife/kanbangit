@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
@@ -37,10 +38,11 @@ export function Select({
   id,
   disabled,
   className,
-  placeholder = "Chọn một giá trị",
+  placeholder = "common.selectAnOption",
   onChange,
   ...props
 }: SelectProps) {
+  const t = useTranslation();
   const generatedId = useId();
   const selectId = id ?? name ?? generatedId;
   const [internalValue, setInternalValue] = useState(defaultValue ?? "");
@@ -55,7 +57,7 @@ export function Select({
           htmlFor={selectId}
           className={appearance === "pill" ? "sr-only" : "text-sm font-medium"}
         >
-          {label}
+          {t(label)}
         </label>
       )}
       <SelectPrimitive.Root
@@ -80,14 +82,14 @@ export function Select({
             className,
           )}
           aria-label={props["aria-label"]}
-          title={selectedOption?.label ?? label}
+          title={selectedOption?.label ? t(selectedOption.label) : label ? t(label) : undefined}
         >
           <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-            <SelectPrimitive.Value className="flex min-w-0 flex-1" placeholder={placeholder}>
+            <SelectPrimitive.Value className="flex min-w-0 flex-1" placeholder={t(placeholder)}>
               {selectedOption && (
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   {selectedOption.icon && <span className="shrink-0">{selectedOption.icon}</span>}
-                  <span className="truncate">{selectedOption.label}</span>
+                  <span className="truncate">{t(selectedOption.label)}</span>
                 </span>
               )}
             </SelectPrimitive.Value>
@@ -110,7 +112,7 @@ export function Select({
               <SelectPrimitive.Group>
                 {label && (
                   <SelectPrimitive.Label className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
-                    {label}
+                    {t(label)}
                   </SelectPrimitive.Label>
                 )}
                 {options.map((option) => (
@@ -118,7 +120,7 @@ export function Select({
                     key={option.value}
                     value={option.value === "" ? emptyValue : option.value}
                     disabled={option.disabled}
-                    textValue={option.label}
+                    textValue={t(option.label)}
                     className="relative flex cursor-default select-none items-center gap-2.5 rounded-md py-2 pl-2 pr-8 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-accent/60 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                   >
                     <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
@@ -128,10 +130,10 @@ export function Select({
                     </span>
                     {option.icon}
                     <span className="min-w-0 flex-1">
-                      <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                      <SelectPrimitive.ItemText>{t(option.label)}</SelectPrimitive.ItemText>
                       {option.description && (
                         <span className="mt-0.5 block text-xs text-muted-foreground">
-                          {option.description}
+                          {t(option.description)}
                         </span>
                       )}
                     </span>

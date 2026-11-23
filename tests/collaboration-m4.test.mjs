@@ -11,16 +11,21 @@ function load(relative, mocks = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     fileName: filename,
   });
-  const module = { exports: {} };
+  const compiledModule = { exports: {} };
   const resolve = (name) => {
+    if (name.endsWith(".json")) return { default: JSON.parse(readFileSync(path.resolve(path.dirname(filename), name), "utf8")) };
     if (Object.hasOwn(mocks, name)) return mocks[name];
     if (name.startsWith("@/")) return load("src/" + name.slice(2) + ".ts", mocks);
     if (name.startsWith("."))
       return load(path.resolve(path.dirname(filename), name + ".ts"), mocks);
     return require(name);
   };
-  new Function("require", "module", "exports", outputText)(resolve, module, module.exports);
-  return module.exports;
+  new Function("require", "module", "exports", outputText)(
+    resolve,
+    compiledModule,
+    compiledModule.exports,
+  );
+  return compiledModule.exports;
 }
 const time = load("src/utils/worklog.ts");
 const editor = load("src/utils/commentEditor.ts");
@@ -49,6 +54,12 @@ test("duration feedback handles empty, multi-day and sub-minute values", () => {
   assert.equal(time.worklogInputMinutes("2020-01-01T23:00", "2020-01-03T01:00"), 1560);
   assert.equal(time.formatDuration(0.5), "30 giây");
   assert.equal(time.formatDuration(61.5), "1 giờ 1 phút 30 giây");
+  assert.equal(time.formatDuration(null), "Chưa có quyền xem");
+});
+test("missing estimates use a dash without hiding explicit zero or private logged time", () => {
+  assert.equal(time.formatEstimateDuration(null), "---");
+  assert.equal(time.formatEstimateDuration(0), "0 phút");
+  assert.equal(time.formatEstimateDuration(90), "1 giờ 30 phút");
   assert.equal(time.formatDuration(null), "Chưa có quyền xem");
 });
 test("formatting wraps only the current selection and preserves surrounding text", () => {

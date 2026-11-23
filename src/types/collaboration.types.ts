@@ -74,8 +74,11 @@ export interface Comment {
 export interface MentionNotification {
   id: string;
   repositoryId: string;
-  issueId: string;
-  commentId: string;
+  issueId: string | null;
+  commentId: string | null;
+  type?: "MENTION" | "ASSIGNMENT" | "STATUS" | "DEADLINE" | "PROJECT_MEMBER";
+  title?: string | null;
+  message?: string | null;
   readAt: string | null;
   createdAt: string;
   issue: { id: string; issueCode: string; title: string } | null;

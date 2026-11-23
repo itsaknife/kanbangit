@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
@@ -12,7 +13,9 @@ import {
 } from "@/components/ui";
 import { useNotificationsStore } from "@/stores/notifications.store";
 import { formatDateTime, getErrorMessage } from "@/utils";
+import { notificationHref, notificationTitle } from "@/utils/notification";
 export function MentionNotifications() {
+  const t = useTranslation();
   const [open, setOpen] = useState(false),
     [error, setError] = useState<string | null>(null);
   const data = useNotificationsStore((s) => s.data),
@@ -45,8 +48,8 @@ export function MentionNotifications() {
           size="icon"
           variant="ghost"
           className="relative"
-          aria-label={`Thông báo nhắc tên: ${unread} chưa đọc`}
-          title="Thông báo nhắc tên"
+          aria-label={t("notifications.notificationsUnread", { value0: unread })}
+          title={t("common.notifications")}
         >
           <Bell className="h-3.5 w-3.5" />
           {unread > 0 && (
@@ -58,7 +61,7 @@ export function MentionNotifications() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(24rem,calc(100vw-2rem))] p-0">
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">Nhắc đến bạn</h2>
+          <h2 className="text-sm font-semibold">{t("common.notifications")}</h2>
           <Button
             variant="ghost"
             size="sm"
@@ -72,7 +75,7 @@ export function MentionNotifications() {
               }
             }}
           >
-            Đọc tất cả
+            {t("notifications.markAllAsRead")}
           </Button>
         </div>
         <div className="max-h-96 overflow-y-auto p-2">
@@ -85,12 +88,14 @@ export function MentionNotifications() {
             </div>
           )}
           {!loading && !data.length && !loadError && (
-            <p className="p-6 text-center text-sm text-muted-foreground">Chưa có lượt nhắc tên.</p>
+            <p className="p-6 text-center text-sm text-muted-foreground">
+              {t("notifications.noNotificationsYet")}
+            </p>
           )}
           {data.map((item) => (
             <Link
               key={item.id}
-              href={`/projects/${item.repositoryId}/issues/${item.issueId}#comment-${item.commentId}`}
+              href={notificationHref(item)}
               className="block rounded-md px-3 py-3 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => {
                 setOpen(false);
@@ -101,9 +106,17 @@ export function MentionNotifications() {
                 {!item.readAt && (
                   <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-primary" />
                 )}
-                Bạn được nhắc trong <strong>{item.issue?.issueCode ?? "issue"}</strong>
+                {t(notificationTitle(item))}
+                {item.issue && (
+                  <>
+                    {" "}
+                    · <strong>{item.issue.issueCode}</strong>
+                  </>
+                )}
               </p>
-              <p className="mt-1 truncate text-xs text-muted-foreground">{item.issue?.title}</p>
+              <p className="mt-1 break-words text-xs text-muted-foreground">
+                {item.message || item.issue?.title}
+              </p>
               <time className="mt-1 block text-[11px] text-muted-foreground">
                 {formatDateTime(item.createdAt)}
               </time>

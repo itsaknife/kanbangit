@@ -1,4 +1,6 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
+
 import Link from "next/link";
 import { Button } from "@/components/ui";
 import { ROUTES } from "@/constants";
@@ -16,13 +18,14 @@ export function DuplicateWarning({
   onConfirm,
   onBack,
 }: DuplicateWarningProps) {
+  const t = useTranslation();
   const repoId = useRepoId();
   return (
     <div
       role="alert"
       className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950/40"
     >
-      <p className="font-medium">AI cho rằng issue này có thể trùng với issue đã có:</p>
+      <p className="font-medium">{t("issues.aiSuggestsThisIssueMayDuplicateAn")}</p>
       <ul className="mt-2 flex flex-col gap-2">
         {candidates.map((candidate) => (
           <li key={candidate.issueId}>
@@ -40,10 +43,10 @@ export function DuplicateWarning({
       </ul>
       <div className="mt-3 flex gap-2">
         <Button size="sm" variant="secondary" disabled={submitting} onClick={onBack}>
-          Quay lại sửa
+          {t("issues.goBack")}
         </Button>
         <Button size="sm" loading={submitting} onClick={onConfirm}>
-          Vẫn tạo issue
+          {t("issues.createAnyway")}
         </Button>
       </div>
     </div>

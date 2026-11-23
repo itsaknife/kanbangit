@@ -1,9 +1,12 @@
+"use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { Avatar } from "@/components/ui";
 import type { UserSummary } from "@/types";
 
 export function AssigneeAvatars({ assignees }: { assignees: UserSummary[] }) {
+  const t = useTranslation();
   if (assignees.length === 0) {
-    return <span className="text-xs text-zinc-500">Chưa giao</span>;
+    return <span className="text-xs text-zinc-500">{t("issues.unassigned")}</span>;
   }
 
   return (

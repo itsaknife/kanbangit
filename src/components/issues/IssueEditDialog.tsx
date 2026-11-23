@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { Modal } from "@/components/ui";
 import { useIssue } from "@/hooks";
 import type { Issue } from "@/types";
@@ -10,14 +11,16 @@ interface IssueEditDialogProps {
   onClose: () => void;
 }
 export function IssueEditDialog({ issue, repoId, open, onClose }: IssueEditDialogProps) {
+  const t = useTranslation();
   const { updateIssue } = useIssue(repoId, issue.id);
   return (
-    <Modal open={open} title={`Chỉnh sửa issue ${issue.issueCode}`} onClose={onClose}>
+    <Modal open={open} title={t("issues.editIssue", { value0: issue.issueCode })} onClose={onClose}>
       <IssueForm
         initialAssignee={issue.assignees[0]}
         issueId={issue.id}
         initialValues={{
           trackerId: issue.trackerId,
+          teamId: issue.teamId ?? "",
           title: issue.title,
           body: issue.body ?? "",
           assigneeId: issue.assigneeId ?? "",
@@ -27,7 +30,7 @@ export function IssueEditDialog({ issue, repoId, open, onClose }: IssueEditDialo
           parentId: issue.parentId ?? "",
           status: issue.status,
         }}
-        submitLabel="Lưu thay đổi"
+        submitLabel={t("common.saveChanges")}
         onCancel={onClose}
         onSubmit={async (payload) => {
           await updateIssue(payload);

@@ -1,81 +1,379 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import { useEffect, useState } from "react";
-import { useRepoId, useRepository } from "@/hooks";
+import { useRouter } from "next/navigation";
+import { useAuth, useRepoId, useRepository } from "@/hooks";
 import { useMembersStore } from "@/stores/members.store";
-import { Avatar, Button, ErrorMessage, Spinner, Modal } from "@/components/ui";
+import { Avatar, Button, ErrorMessage, Spinner, Modal, Input, Select } from "@/components/ui";
+import { Search, UserPlus, RefreshCw } from "lucide-react";
+import { useInvitationsStore } from "@/stores/invitations.store";
+import type { ProjectInvitation } from "@/types/invitation.types";
+import { useCollaborationRefresh } from "@/hooks/useCollaborationRefresh";
+import { InviteMembersSheet } from "@/components/invitations/InviteMembersSheet";
+import { filterPendingInvitations, filterMembers } from "@/utils/memberList";
+import { ROUTES } from "@/constants";
 export function RepositoryMembers() {
+  const t = useTranslation();
   const id = useRepoId();
+  const router = useRouter();
+  const { user } = useAuth();
   const { repository } = useRepository(id);
   const state = useMembersStore((s) => s.byRepository[id]);
   const fetch = useMembersStore((s) => s.fetch);
   const sync = useMembersStore((s) => s.sync);
   const transfer = useMembersStore((s) => s.transfer);
-  const [target, setTarget] = useState<{ id: string; login: string } | null>(null);
+  const remove = useMembersStore((s) => s.remove);
+  const leave = useMembersStore((s) => s.leave);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState("ALL");
+  const [status, setStatus] = useState("ACTIVE");
+  const [target, setTarget] = useState<{
+    id: string;
+    name: string;
+    action: "transfer" | "remove" | "leave";
+  } | null>(null);
   useEffect(() => {
     void fetch(id);
   }, [id, fetch]);
+  const invitations = useInvitationsStore((s) => s.byProject[id]);
+  const loadInvitations = useInvitationsStore((s) => s.load);
+  const revoke = useInvitationsStore((s) => s.revoke);
+  const [revoking, setRevoking] = useState<ProjectInvitation | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const local = repository?.providerType === "KANBANGIT";
+  const canManage = repository?.canManage === true && state?.canManage === true;
+  const current = state?.members.find((m) => m.userId === user?.id && m.isActive);
+  const filtered = filterMembers(state?.members ?? [], search, role, status);
+  const showInvitations = local && canManage;
+  useEffect(() => {
+    if (showInvitations) void loadInvitations(id);
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [id, showInvitations, loadInvitations]);
+  useCollaborationRefresh(id, () => {
+    void fetch(id);
+    if (showInvitations) void loadInvitations(id);
+  });
+  const pending = showInvitations
+    ? filterPendingInvitations(invitations?.data ?? [], search, role, status, now)
+    : [];
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Thành viên Project</h1>
-      {state?.canManage && repository?.providerType === "GITHUB" && (
-        <Button loading={state.busy} onClick={() => void sync(id)}>
-          Đồng bộ từ GitHub
-        </Button>
-      )}
+    <section className="space-y-4">
+      <div className="space-y-1 pb-2">
+        <h1 className="text-xl font-semibold tracking-tight">Team</h1>
+        <p className="text-sm text-muted-foreground">
+          {t("repositories.manageProjectMembersAndInvitations")}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-72">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground"
+          />
+          <Input
+            name="filter-members"
+            aria-label={t("repositories.searchMembers")}
+            placeholder={t("repositories.searchMembers2")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-9 pl-9"
+          />
+        </div>
+        <div className="w-36">
+          <Select
+            aria-label={t("repositories.filterByRole")}
+            value={role}
+            onChange={setRole}
+            className="h-9 text-xs"
+            options={[
+              { value: "ALL", label: t("repositories.allRoles") },
+              { value: "OWNER", label: "Owner" },
+              { value: "MEMBER", label: "Member" },
+            ]}
+          />
+        </div>
+        <div className="w-44">
+          <Select
+            aria-label={t("repositories.filterMembershipStatus")}
+            value={status}
+            onChange={setStatus}
+            className="h-9 text-xs"
+            options={[
+              { value: "ACTIVE", label: t("teams.currentPeople") },
+              ...(showInvitations ? [{ value: "INVITED", label: t("teams.invited") }] : []),
+              { value: "INACTIVE", label: t("repositories.inactive") },
+              { value: "ALL", label: t("repositories.allStatuses") },
+            ]}
+          />
+        </div>
+        <div className="flex flex-1 justify-end gap-2">
+          {local && canManage && (
+            <Button
+              size="sm"
+              disabled={state?.busy || state?.loading}
+              onClick={() => setInviteOpen(true)}
+            >
+              <UserPlus className="size-3.5" />
+              {t("common.addMember")}
+            </Button>
+          )}
+          {canManage && !local && (
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={state?.busy}
+              onClick={() => void sync(id)}
+            >
+              <RefreshCw className="size-3.5" />
+              {t("repositories.syncFromGitHub")}
+            </Button>
+          )}
+          {local && current?.role === "MEMBER" && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={state?.busy}
+              onClick={() => setTarget({ id: current.id, name: "", action: "leave" })}
+            >
+              {t("repositories.leaveProject")}
+            </Button>
+          )}
+        </div>
+      </div>
       {state?.loading && <Spinner />}
       {state?.error && <ErrorMessage message={state.error} onRetry={() => fetch(id)} />}
-      <ul className="space-y-3">
-        {state?.members.map((member) => (
-          <li
-            className="flex flex-wrap items-center justify-between gap-3 rounded border p-3"
-            key={member.id}
-          >
-            <div className="flex items-center gap-2">
-              {member.avatarUrl && <Avatar src={member.avatarUrl} alt={member.login} />}
-              <span>
-                {member.login} · {member.role} · GitHub: {member.githubPermission}
-                {!member.isActive ? " · Không còn hoạt động" : ""}
-                {!member.userId ? " · Chưa đăng nhập KanbanGit" : ""}
-              </span>
-            </div>
-            {state.canManage && member.isActive && member.userId && member.role !== "OWNER" && (
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={state.busy}
-                onClick={() => setTarget({ id: member.id, login: member.login })}
-              >
-                Chuyển quyền Owner
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+      {showInvitations && invitations?.error && (
+        <ErrorMessage message={invitations.error} onRetry={() => loadInvitations(id)} />
+      )}
+      {showInvitations && invitations?.loading && <Spinner />}
+      <div className="overflow-hidden rounded-lg border">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b bg-muted/30 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3 font-medium">{t("common.members")}</th>
+                <th className="px-4 py-3 font-medium">{t("repositories.role")}</th>
+                <th className="px-4 py-3 font-medium">{t("common.status")}</th>
+                <th className="px-4 py-3 text-right font-medium">
+                  <span className="sr-only">{t("common.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {filtered.map((member) => (
+                <tr className="hover:bg-muted/20" key={member.id}>
+                  <td className="px-4 py-4">
+                    <div className="flex min-w-48 items-center gap-3">
+                      {member.avatarUrl ? (
+                        <Avatar src={member.avatarUrl} alt={member.login} size={32} />
+                      ) : (
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted text-xs text-muted-foreground">
+                          {(member.displayName || member.login || "?").slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2 break-words text-sm font-medium">
+                          {member.displayName ||
+                            member.login ||
+                            member.email ||
+                            t("common.members")}
+                          {member.userId === user?.id && (
+                            <span className="rounded border px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                              {t("repositories.you")}
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {member.email || `@${member.login}`}
+                          {!local && ` · ${member.githubPermission}`}
+                          {!member.userId ? t("repositories.hasNotSignedInToKanbanGit") : ""}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-4">
+                    {member.role === "OWNER" ? "Owner" : "Member"}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-4">
+                    <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                      <span
+                        className={`size-1.5 rounded-full ${member.isActive ? "bg-emerald-500" : "bg-muted-foreground"}`}
+                      />
+                      {member.isActive ? t("repositories.active") : t("repositories.inactive")}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4 text-right">
+                    {canManage && member.isActive && member.role !== "OWNER" && (
+                      <div className="flex justify-end gap-1 whitespace-nowrap">
+                        {member.userId && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={state.busy}
+                            onClick={() =>
+                              setTarget({ id: member.id, name: member.login, action: "transfer" })
+                            }
+                          >
+                            {t("repositories.transferOwnership")}
+                          </Button>
+                        )}
+                        {local && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            disabled={state.busy}
+                            onClick={() =>
+                              setTarget({ id: member.id, name: member.login, action: "remove" })
+                            }
+                          >
+                            {t("repositories.remove")}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {pending.map((invitation) => (
+                <tr key={"invitation-" + invitation.id} className="hover:bg-muted/20">
+                  <td className="px-4 py-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border text-xs text-muted-foreground">
+                        {invitation.email.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="break-all text-sm">{invitation.email}</span>
+                      <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase text-amber-700 dark:text-amber-400">
+                        {t("teams.invited")}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4">Member</td>
+                  <td className="px-4 py-4 text-xs text-muted-foreground">
+                    {t("invitations.pending")}
+                  </td>
+                  <td className="px-4 py-4 text-right">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={invitations?.busy}
+                      onClick={() => setRevoking(invitation)}
+                    >
+                      {t("teams.cancelInvitation")}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+              {!state?.loading &&
+                !invitations?.loading &&
+                !filtered.length &&
+                !pending.length &&
+                !state?.error && (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-4 py-12 text-center text-sm text-muted-foreground"
+                    >
+                      {t("repositories.noMatchingMembers")}
+                    </td>
+                  </tr>
+                )}
+            </tbody>
+          </table>
+        </div>
+        <div className="border-t px-4 py-3 text-xs text-muted-foreground">
+          {t("teams.directoryCount", { members: filtered.length, invited: pending.length })}
+        </div>
+      </div>
       <Modal
-        open={target !== null}
-        title="Chuyển quyền Owner"
+        size="sm"
+        open={!!revoking && showInvitations}
+        title={t("teams.cancelInvitation")}
+        onClose={() => {
+          if (!invitations?.busy) setRevoking(null);
+        }}
+      >
+        <p className="text-sm">{t("teams.cancelInvitationConfirm", { email: revoking?.email })}</p>
+        {invitations?.error && <ErrorMessage message={invitations.error} />}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            disabled={invitations?.busy}
+            onClick={() => setRevoking(null)}
+          >
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="danger"
+            loading={invitations?.busy}
+            onClick={async () => {
+              if (revoking && (await revoke(id, revoking.id))) setRevoking(null);
+            }}
+          >
+            {t("teams.cancelInvitation")}
+          </Button>
+        </div>
+      </Modal>
+      {local && canManage && (
+        <InviteMembersSheet
+          key={id}
+          projectId={id}
+          open={inviteOpen}
+          onClose={() => setInviteOpen(false)}
+        />
+      )}
+      <Modal
+        open={!!target}
+        title={
+          target?.action === "transfer"
+            ? t("repositories.transferOwnership")
+            : target?.action === "leave"
+              ? t("repositories.leaveProject")
+              : t("repositories.removeMember")
+        }
         onClose={() => {
           if (!state?.busy) setTarget(null);
         }}
       >
-        <p>Bạn sẽ trở thành Member và trao quyền quản lý repository cho {target?.login}.</p>
+        <p className="text-sm">
+          {target?.action === "transfer"
+            ? t("repositories.youWillBecomeAMemberAndTransfer", {
+                value0: target.name,
+              })
+            : target?.action === "leave"
+              ? t("repositories.youWillLoseAccessToThisProject")
+              : t("repositories.removeFromTheProjectWorkHistoryIs", {
+                  value0: target?.name,
+                })}
+        </p>
         {state?.error && <ErrorMessage message={state.error} />}
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" disabled={state?.busy} onClick={() => setTarget(null)}>
-            Hủy
+            {t("common.cancel")}
           </Button>
           <Button
+            variant={target?.action === "transfer" ? "primary" : "danger"}
             loading={state?.busy}
             onClick={async () => {
-              if (target) {
-                if (await transfer(id, target.id)) setTarget(null);
+              if (!target) return;
+              const ok =
+                target.action === "transfer"
+                  ? await transfer(id, target.id)
+                  : target.action === "leave"
+                    ? await leave(id)
+                    : await remove(id, target.id);
+              if (ok) {
+                setTarget(null);
+                if (target.action === "leave") router.replace(ROUTES.repositories);
               }
             }}
           >
-            Xác nhận chuyển quyền
+            {t("repositories.confirm")}
           </Button>
         </div>
       </Modal>
-    </div>
+    </section>
   );
 }

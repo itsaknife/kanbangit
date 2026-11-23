@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, Select } from "@/components/ui";
 import { Filter } from "lucide-react";
@@ -20,6 +21,7 @@ interface IssueFilterBarProps {
 
 /** Bộ lọc dùng chung cho Kanban và danh sách issue. */
 export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFilterBarProps) {
+  const t = useTranslation();
   const repoId = useRepoId();
   const trackerState = useTrackersStore((s) => s.byRepository[repoId]);
   const fetchTrackers = useTrackersStore((s) => s.fetch);
@@ -33,15 +35,15 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
     Number(value.assignee !== ALL) +
     Number(Boolean(value.dueFrom || value.dueTo));
   const trackerOptions = [
-    { value: ALL, label: "Tất cả tracker" },
+    { value: ALL, label: t("issues.allTrackers") },
     ...(trackerState?.items ?? []).map((tracker) => ({
       value: tracker.id,
-      label: tracker.name + (tracker.isActive ? "" : " (Đã vô hiệu hóa)"),
+      label: tracker.name + (tracker.isActive ? "" : t("issues.disabled")),
       icon: <TrackerIcon tracker={tracker} />,
     })),
   ];
   const assigneeOptions = [
-    { value: ALL, label: "Tất cả người thực hiện" },
+    { value: ALL, label: t("issues.allAssignees") },
     ...assignees.map((login) => ({ value: login, label: login })),
   ];
 
@@ -53,8 +55,8 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
             variant="secondary"
             size="sm"
             className="relative h-10 w-10 rounded-xl p-0"
-            title="Bộ lọc"
-            aria-label="Mở bộ lọc"
+            title={t("issues.filters")}
+            aria-label={t("issues.openFilters")}
           >
             <Filter className="h-5 w-5" />
             {activeFilterCount > 0 && (
@@ -66,24 +68,24 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
         </PopoverTrigger>
         <PopoverContent>
           <div className="flex items-center justify-between border-b pb-3">
-            <h3 className="font-semibold">Bộ lọc</h3>
+            <h3 className="font-semibold">{t("issues.filters")}</h3>
             <Button variant="ghost" size="sm" onClick={onReset}>
-              Xóa bộ lọc
+              {t("issues.clearFilters")}
             </Button>
           </div>
           <div className="flex flex-col gap-3 pt-3">
             <Input
-              aria-label="Tìm kiếm issue"
-              placeholder="Tìm mã, tiêu đề, mô tả hoặc #số"
+              aria-label={t("issues.searchIssues")}
+              placeholder={t("issues.searchCodeTitleDescriptionOrNumber")}
               value={value.search}
               onChange={(event) => onChange({ ...value, search: event.target.value })}
             />
             <Select
-              label="Trạng thái"
-              aria-label="Lọc theo trạng thái"
+              label={t("common.status")}
+              aria-label={t("issues.filterByStatus")}
               value={value.status}
               options={[
-                { value: ALL, label: "Tất cả trạng thái" },
+                { value: ALL, label: t("issues.allStatuses") },
                 ...BOARD_COLUMNS.map((column) => ({ value: column.status, label: column.title })),
               ]}
               onChange={(nextValue) =>
@@ -96,14 +98,14 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
             />
             <Select
               label="Tracker"
-              aria-label="Lọc theo tracker"
+              aria-label={t("issues.filterByTracker")}
               options={trackerOptions}
               value={value.trackerId}
               onChange={(nextValue) => onChange({ ...value, trackerId: nextValue })}
             />
             {trackerState?.error && (
               <p role="alert" className="text-xs text-destructive">
-                {trackerState.error}
+                {t(trackerState.error)}
               </p>
             )}
             <div className="border-t pt-3">
@@ -116,8 +118,8 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
               />
             </div>
             <Select
-              label="Người thực hiện"
-              aria-label="Lọc theo người thực hiện"
+              label={t("issues.assignee")}
+              aria-label={t("issues.filterByAssignee")}
               options={assigneeOptions}
               value={value.assignee}
               onChange={(nextValue) => onChange({ ...value, assignee: nextValue })}

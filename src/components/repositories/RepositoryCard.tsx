@@ -1,3 +1,5 @@
+"use client";
+import { useTranslation } from "@/providers/LanguageProvider";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Badge, Button, buttonClassName, Card } from "@/components/ui";
@@ -11,17 +13,22 @@ interface RepositoryCardProps {
 }
 
 export function RepositoryCard({ repository, connecting, onConnect }: RepositoryCardProps) {
+  const t = useTranslation();
   return (
     <Card className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <h3 className="truncate font-semibold">{repository.fullName}</h3>
-          {repository.isPrivate && <Badge>Riêng tư</Badge>}
+          <h3 className="truncate font-semibold">
+            {repository.displayName ?? repository.fullName}
+          </h3>
+          {repository.isPrivate && <Badge>{t("repositories.private")}</Badge>}
         </div>
         {repository.description && (
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{repository.description}</p>
         )}
-        <p className="mt-2 text-xs text-zinc-500">{repository.openIssuesCount} issue đang mở</p>
+        <p className="mt-2 text-xs text-zinc-500">
+          {repository.openIssuesCount} {t("repositories.openIssues")}
+        </p>
       </div>
 
       {repository.isConnected ? (
@@ -31,8 +38,10 @@ export function RepositoryCard({ repository, connecting, onConnect }: Repository
               size="icon"
               variant="secondary"
               disabled={connecting}
-              aria-label={`Đồng bộ ${repository.fullName}`}
-              title="Đồng bộ lại"
+              aria-label={t("repositories.sync", {
+                value0: repository.displayName ?? repository.fullName,
+              })}
+              title={t("repositories.syncAgain")}
               onClick={() => onConnect(repository.id)}
             >
               <RefreshCw
@@ -42,7 +51,7 @@ export function RepositoryCard({ repository, connecting, onConnect }: Repository
             </Button>
           )}
           <Link href={ROUTES.board(repository.id)} className={buttonClassName({ size: "sm" })}>
-            Mở bảng
+            {t("repositories.openBoard")}
           </Link>
         </div>
       ) : repository.canManage ? (
@@ -52,11 +61,13 @@ export function RepositoryCard({ repository, connecting, onConnect }: Repository
           loading={connecting}
           onClick={() => onConnect(repository.id)}
         >
-          Kết nối
+          {t("repositories.connect")}
         </Button>
       ) : (
         // Chỉ owner (admin repo trên GitHub) mới được kết nối
-        <span className="shrink-0 text-xs text-zinc-500">Chờ owner kết nối</span>
+        <span className="shrink-0 text-xs text-zinc-500">
+          {t("repositories.waitingForOwnerToConnect")}
+        </span>
       )}
     </Card>
   );
