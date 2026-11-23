@@ -34,5 +34,16 @@
   "noInvitationsYetSelectAddMemberTo": "No invitations yet. Select Add member to get started.",
   "revokeInvitation": "Revoke invitation",
   "revokeTheInvitationSentTo": "Revoke the invitation sent to",
-  "recentInvitations": "Recent invitations"
+  "recentInvitations": "Recent invitations",
+  "github": "GitHub",
+  "inviteOnGithub": "Invite via GitHub",
+  "githubInvitationDescription": "Invite a GitHub collaborator to this project.",
+  "githubAcceptFirst": "Accept on GitHub first, then sync members to grant project access.",
+  "githubUsername": "GitHub username",
+  "sendGithubInvitation": "Send invitation",
+  "githubInvitationSent": "GitHub invitation is pending. Project access starts after acceptance and member sync.",
+  "githubAlreadyMember": "This account already has repository access. Sync members to update this project.",
+  "githubPendingUser": "GitHub invitee",
+  "cancelGithubInvitationConfirm": "Cancel the pending GitHub invitation for {username}? This does not remove an existing collaborator.",
+  "refreshGithubInvitations": "Refresh invitations"
 }

@@ -1,6 +1,20 @@
 import type { RepositoryMember } from "@/types/repository.types";
 import type { ProjectInvitation } from "@/types/invitation.types";
 import { invitationStatus } from "./invitation";
+import type { GithubInvitation } from "@/types/github-invitation.types";
+
+export function filterGithubInvitations(
+  invitations: GithubInvitation[],
+  search: string,
+  role: string,
+  status: string,
+) {
+  if (role === "OWNER" || status === "INACTIVE") return [];
+  const query = search.trim().toLowerCase();
+  return invitations.filter(
+    (invitation) => !query || invitation.login?.toLowerCase().includes(query),
+  );
+}
 export function filterPendingInvitations(
   invitations: ProjectInvitation[],
   search: string,

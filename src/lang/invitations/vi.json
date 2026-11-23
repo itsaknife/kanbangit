@@ -34,5 +34,16 @@
   "noInvitationsYetSelectAddMemberTo": "Chưa có lời mời. Chọn Thêm thành viên để bắt đầu.",
   "revokeInvitation": "Thu hồi lời mời",
   "revokeTheInvitationSentTo": "Thu hồi lời mời gửi đến",
-  "recentInvitations": "Lời mời gần đây"
+  "recentInvitations": "Lời mời gần đây",
+  "github": "GitHub",
+  "inviteOnGithub": "Mời qua GitHub",
+  "githubInvitationDescription": "Mời cộng tác viên GitHub tham gia Project này.",
+  "githubAcceptFirst": "Chấp nhận trên GitHub trước, sau đó đồng bộ thành viên để truy cập Project.",
+  "githubUsername": "Tên người dùng GitHub",
+  "sendGithubInvitation": "Gửi lời mời",
+  "githubInvitationSent": "Lời mời GitHub đang chờ chấp nhận. Quyền Project được cấp sau khi chấp nhận và đồng bộ thành viên.",
+  "githubAlreadyMember": "Tài khoản này đã có quyền repository. Hãy đồng bộ thành viên để cập nhật Project.",
+  "githubPendingUser": "Người được mời trên GitHub",
+  "cancelGithubInvitationConfirm": "Hủy lời mời GitHub đang chờ của {username}? Thao tác này không gỡ cộng tác viên đã tham gia.",
+  "refreshGithubInvitations": "Tải lại lời mời"
 }

@@ -10,6 +10,12 @@ import { useInvitationsStore } from "@/stores/invitations.store";
 import type { ProjectInvitation } from "@/types/invitation.types";
 import { useCollaborationRefresh } from "@/hooks/useCollaborationRefresh";
 import { InviteMembersSheet } from "@/components/invitations/InviteMembersSheet";
+import {
+  GithubInvitationRows,
+  GithubInviteSheet,
+} from "@/components/invitations/GithubInvitations";
+import { useGithubInvitationsStore } from "@/stores/github-invitations.store";
+import { filterGithubInvitations } from "@/utils/memberList";
 import { filterPendingInvitations, filterMembers } from "@/utils/memberList";
 import { ROUTES } from "@/constants";
 export function RepositoryMembers() {
@@ -46,6 +52,12 @@ export function RepositoryMembers() {
   const current = state?.members.find((m) => m.userId === user?.id && m.isActive);
   const filtered = filterMembers(state?.members ?? [], search, role, status);
   const showInvitations = local && canManage;
+  const showGithubInvitations = repository?.providerType === "GITHUB" && canManage;
+  const githubInvitations = useGithubInvitationsStore((s) => s.byProject[id]);
+  const loadGithubInvitations = useGithubInvitationsStore((s) => s.load);
+  useEffect(() => {
+    if (showGithubInvitations) void loadGithubInvitations(id);
+  }, [id, showGithubInvitations, loadGithubInvitations]);
   useEffect(() => {
     if (showInvitations) void loadInvitations(id);
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -57,6 +69,9 @@ export function RepositoryMembers() {
   });
   const pending = showInvitations
     ? filterPendingInvitations(invitations?.data ?? [], search, role, status, now)
+    : [];
+  const githubPending = showGithubInvitations
+    ? filterGithubInvitations(githubInvitations?.data ?? [], search, role, status)
     : [];
   return (
     <section className="space-y-4">
@@ -102,14 +117,27 @@ export function RepositoryMembers() {
             className="h-9 text-xs"
             options={[
               { value: "ACTIVE", label: t("teams.currentPeople") },
-              ...(showInvitations ? [{ value: "INVITED", label: t("teams.invited") }] : []),
+              ...(showInvitations || showGithubInvitations
+                ? [{ value: "INVITED", label: t("teams.invited") }]
+                : []),
               { value: "INACTIVE", label: t("repositories.inactive") },
               { value: "ALL", label: t("repositories.allStatuses") },
             ]}
           />
         </div>
         <div className="flex flex-1 justify-end gap-2">
-          {local && canManage && (
+          {showGithubInvitations && (
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={githubInvitations?.loading}
+              disabled={githubInvitations?.busy}
+              onClick={() => void loadGithubInvitations(id)}
+            >
+              {t("invitations.refreshGithubInvitations")}
+            </Button>
+          )}
+          {canManage && (
             <Button
               size="sm"
               disabled={state?.busy || state?.loading}
@@ -124,7 +152,10 @@ export function RepositoryMembers() {
               size="sm"
               variant="secondary"
               loading={state?.busy}
-              onClick={() => void sync(id)}
+              onClick={async () => {
+                await sync(id);
+                await loadGithubInvitations(id);
+              }}
             >
               <RefreshCw className="size-3.5" />
               {t("repositories.syncFromGitHub")}
@@ -148,6 +179,9 @@ export function RepositoryMembers() {
         <ErrorMessage message={invitations.error} onRetry={() => loadInvitations(id)} />
       )}
       {showInvitations && invitations?.loading && <Spinner />}
+      {showGithubInvitations && githubInvitations?.error && (
+        <ErrorMessage message={githubInvitations.error} onRetry={() => loadGithubInvitations(id)} />
+      )}
       <div className="overflow-hidden rounded-lg border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -266,10 +300,15 @@ export function RepositoryMembers() {
                   </td>
                 </tr>
               ))}
+              {showGithubInvitations && (
+                <GithubInvitationRows key={id} projectId={id} invitations={githubPending} />
+              )}
               {!state?.loading &&
                 !invitations?.loading &&
+                !githubInvitations?.loading &&
                 !filtered.length &&
                 !pending.length &&
+                !githubPending.length &&
                 !state?.error && (
                   <tr>
                     <td
@@ -284,7 +323,10 @@ export function RepositoryMembers() {
           </table>
         </div>
         <div className="border-t px-4 py-3 text-xs text-muted-foreground">
-          {t("teams.directoryCount", { members: filtered.length, invited: pending.length })}
+          {t("teams.directoryCount", {
+            members: filtered.length,
+            invited: pending.length + githubPending.length,
+          })}
         </div>
       </div>
       <Modal
@@ -318,6 +360,14 @@ export function RepositoryMembers() {
       </Modal>
       {local && canManage && (
         <InviteMembersSheet
+          key={id}
+          projectId={id}
+          open={inviteOpen}
+          onClose={() => setInviteOpen(false)}
+        />
+      )}
+      {showGithubInvitations && (
+        <GithubInviteSheet
           key={id}
           projectId={id}
           open={inviteOpen}
