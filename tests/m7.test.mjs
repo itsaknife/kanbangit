@@ -5,6 +5,38 @@ import path from "node:path";
 import test from "node:test";
 import ts from "typescript";
 const require = createRequire(import.meta.url);
+
+test("resend invitation calls the scoped API, refreshes rows and retains failures without optimistic success", async () => {
+  const calls = [];
+  let fail = false;
+  const { invitationService } = load("src/services/invitation.service.ts", {
+    "./http": {
+      http: {
+        post: async (...args) => {
+          calls.push(args);
+          if (fail) throw Error("Wait 60 seconds");
+        },
+      },
+    },
+  });
+  const { useInvitationsStore: store } = load("src/stores/invitations.store.ts", {
+    "@/utils": { getErrorMessage: (e) => e.message },
+    "@/services/invitation.service": {
+      invitationService: {
+        ...invitationService,
+        list: async () => [{ id: "i", status: "PENDING", email: "invited@example.com" }],
+      },
+    },
+  });
+  assert.equal(await store.getState().resend("p", "i"), true);
+  assert.deepEqual(calls, [["/projects/p/invitations/i/resend"]]);
+  assert.equal(store.getState().byProject.p.data[0].status, "PENDING");
+  fail = true;
+  assert.equal(await store.getState().resend("p", "i"), false);
+  assert.equal(store.getState().byProject.p.error, "Wait 60 seconds");
+  assert.equal(store.getState().byProject.p.data[0].id, "i");
+  assert.equal(store.getState().byProject.p.busy, false);
+});
 function load(relative, mocks = {}) {
   const filename = path.resolve(relative),
     compiledModule = { exports: {} };

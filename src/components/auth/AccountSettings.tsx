@@ -12,6 +12,8 @@ import { useLanguage } from "@/providers/LanguageProvider";
 import { ConnectedAccounts } from "./ConnectedAccounts";
 import { ProfileSettings } from "./ProfileSettings";
 import { ThemeOptions } from "./PreferenceControls";
+import { DeleteAccountSection } from "./DeleteAccountSection";
+import { navigateSettingsSection } from "@/utils/settingsNavigation";
 
 export function AccountSettings() {
   const t = useTranslation();
@@ -38,11 +40,14 @@ export function AccountSettings() {
             { id: "connections", label: t("auth.connectedAccounts") },
             { id: "general", label: t("auth.generalSettings") },
             { id: "appearance", label: t("auth.appearance") },
+            { id: "delete-account", label: t("auth.dangerZone") },
           ].map(({ id, label }) => (
             <a
               key={id}
               href={`#${id}`}
-              onClick={() => setActiveSection(id)}
+              onClick={(event) => {
+                if (navigateSettingsSection(event, id)) setActiveSection(id);
+              }}
               aria-current={activeSection === id ? "location" : undefined}
               className={cn(
                 "block rounded-md px-3 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -97,6 +102,7 @@ export function AccountSettings() {
             <ThemeOptions preview />
           </div>
         </section>
+        <DeleteAccountSection login={user.login} />
       </div>
     </div>
   );

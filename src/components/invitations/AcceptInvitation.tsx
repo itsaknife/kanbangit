@@ -16,6 +16,7 @@ import {
 } from "@/utils/pendingInvitation";
 import { getErrorMessage } from "@/utils";
 import { ROUTES } from "@/constants";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 
 // Capture and scrub before mounting AuthProvider, whose request may redirect an expired session.
 export function AcceptInvitation() {
@@ -65,7 +66,7 @@ export function AcceptInvitation() {
 }
 function AcceptForm({ link }: { link: PendingInvitation }) {
   const t = useTranslation();
-  const { user, loading, error, logout } = useAuth();
+  const { user, loading, error } = useAuth();
   const router = useRouter();
   const state = useInvitationsStore((s) => s.byProject[link.projectId]);
   const accept = useInvitationsStore((s) => s.accept);
@@ -106,19 +107,10 @@ function AcceptForm({ link }: { link: PendingInvitation }) {
             >
               {t("invitations.acceptInvitation")}
             </Button>
-            <Button
-              variant="secondary"
+            <LogoutButton
+              label={t("invitations.switchAccount")}
               disabled={state?.busy || accepted}
-              onClick={async () => {
-                try {
-                  await logout();
-                } catch (e) {
-                  setLocalError(getErrorMessage(e));
-                }
-              }}
-            >
-              {t("invitations.switchAccount")}
-            </Button>
+            />
           </div>
         </>
       ) : (

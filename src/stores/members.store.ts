@@ -16,7 +16,7 @@ interface Store {
   byRepository: Record<string, Entry>;
   fetch: (id: string) => Promise<void>;
   sync: (id: string) => Promise<void>;
-  transfer: (id: string, memberId: string) => Promise<boolean>;
+  transfer: (id: string, memberId: string, confirmation: string) => Promise<boolean>;
   add: (id: string, userId: string) => Promise<boolean>;
   remove: (id: string, memberId: string) => Promise<boolean>;
   leave: (id: string) => Promise<boolean>;
@@ -86,10 +86,24 @@ export const useMembersStore = create<Store>((set, get) => {
         update(id, { busy: false });
       }
     },
-    transfer: async (id, memberId) => {
+    transfer: async (id, memberId, confirmation) => {
+      if (get().byRepository[id]?.busy) return false;
       update(id, { busy: true, error: null });
       try {
-        await repositoryService.transferOwner(id, memberId);
+        await repositoryService.transferOwner(id, memberId, confirmation);
+        versions.set(id, (versions.get(id) ?? 0) + 1);
+        update(id, { canManage: false });
+        useRepositoriesStore.setState((s) => ({
+          repositories: s.repositories.map((repo) =>
+            repo.id === id ? { ...repo, canManage: false } : repo,
+          ),
+          details: {
+            ...s.details,
+            ...(s.details[id]?.data
+              ? { [id]: { ...s.details[id], data: { ...s.details[id].data, canManage: false } } }
+              : {}),
+          },
+        }));
         await useRepositoriesStore.getState().fetchRepository(id, true);
         await get().fetch(id);
         return true;

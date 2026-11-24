@@ -18,6 +18,7 @@ interface Store {
   search: (id: string, q: string) => Promise<void>;
   create: (id: string, email: string) => Promise<boolean>;
   revoke: (id: string, invitationId: string) => Promise<boolean>;
+  resend: (id: string, invitationId: string) => Promise<boolean>;
   accept: (id: string, invitationId: string, token: string) => Promise<boolean>;
 }
 const empty = (): Entry => ({
@@ -80,6 +81,8 @@ export const useInvitationsStore = create<Store>((set, get) => {
     create: (id, email) => mutate(id, () => invitationService.create(id, email), true),
     revoke: (id, invitationId) =>
       mutate(id, () => invitationService.revoke(id, invitationId), true),
+    resend: (id, invitationId) =>
+      mutate(id, () => invitationService.resend(id, invitationId), true),
     accept: (id, invitationId, token) =>
       mutate(id, () => invitationService.accept(id, invitationId, token), false),
   };

@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2, TriangleAlert } from "lucide-react";
+import { ArrowRightLeft, Trash2, TriangleAlert } from "lucide-react";
 import { Button, Input, Modal, ErrorMessage, Spinner, FormHeader } from "@/components/ui";
 import { useRepoId, useRepository } from "@/hooks";
 import { useRepositoriesStore } from "@/stores/repositories.store";
 import { getErrorMessage } from "@/utils";
 import { useTranslation } from "@/providers/LanguageProvider";
+import { TransferOwnershipModal } from "./TransferOwnershipModal";
 
 export function ProjectSettings() {
   const t = useTranslation();
@@ -17,6 +18,7 @@ export function ProjectSettings() {
   const router = useRouter();
   const [name, setName] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +97,23 @@ export function ProjectSettings() {
       {repository.canManage && (
         <section className="space-y-3 border-t pt-6">
           <h2 className="text-sm font-semibold text-destructive">{t("repositories.dangerZone")}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
+            <div>
+              <p className="text-sm font-medium">{t("repositories.transferOwnership")}</p>
+              <p className="mt-1 max-w-lg text-xs text-muted-foreground">
+                {t("repositories.transferOwnershipDescription")}
+              </p>
+            </div>
+            <Button
+              variant="danger-outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setTransferOpen(true)}
+            >
+              <ArrowRightLeft className="size-3.5" aria-hidden="true" />
+              {t("repositories.transferOwnership")}
+            </Button>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
             <div>
               <p className="text-sm font-medium">{t("repositories.deleteProject")}</p>
@@ -103,7 +122,7 @@ export function ProjectSettings() {
               </p>
             </div>
             <Button
-              variant="danger"
+              variant="danger-outline"
               size="sm"
               disabled={busy}
               onClick={() => {
@@ -117,6 +136,14 @@ export function ProjectSettings() {
             </Button>
           </div>
         </section>
+      )}
+      {transferOpen && repository.canManage && (
+        <TransferOwnershipModal
+          key={id}
+          projectId={id}
+          projectName={currentName}
+          onClose={() => setTransferOpen(false)}
+        />
       )}
       <Modal
         size="sm"

@@ -32,6 +32,548 @@ function load(file, mocks = {}) {
 }
 const errors = { "@/utils": { getErrorMessage: (error) => error.message } };
 
+test("notification preferences display API email opt-in values with all in-app categories enabled", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { translate } = load("src/utils/translate.ts");
+  for (const language of ["vi", "en"]) {
+    for (const optedIn of [false, true]) {
+      const data = {
+        assignment: true,
+        mention: true,
+        status: true,
+        deadline: true,
+        emailAssignment: false,
+        emailMention: false,
+        emailStatus: optedIn,
+        emailDeadline: false,
+      };
+      const state = {
+        byProject: { p1: { data, loading: false, saving: false } },
+        load() {},
+        save() {},
+      };
+      const block = ({ children }) => React.createElement("div", null, children);
+      const { NotificationPreferences } = load(
+        "src/components/notifications/NotificationPreferences.tsx",
+        {
+          "@/providers/LanguageProvider": {
+            useTranslation: () => (key) => translate(key, language),
+          },
+          "@/hooks": { useRepoId: () => "p1" },
+          "@/stores/notification-preferences.store": {
+            useNotificationPreferencesStore: (selector) => selector(state),
+          },
+          "@/components/ui": {
+            Button: block,
+            Spinner: block,
+            ErrorMessage: block,
+            Checkbox: ({ id, checked }) =>
+              React.createElement("input", { id, type: "checkbox", checked, readOnly: true }),
+          },
+        },
+      );
+      const html = renderToStaticMarkup(React.createElement(NotificationPreferences));
+      const inputs = html.match(/<input[^>]+>/g);
+      assert.equal(inputs.length, 8);
+      for (const input of inputs) {
+        const key = input.match(/id="preference-([^"]+)"/)[1];
+        assert.equal(input.includes('checked=""'), data[key]);
+      }
+      assert.ok(html.includes(translate("notifications.emailDisabledByDefault", language)));
+      assert.doesNotMatch(html, /notifications\./);
+    }
+  }
+});
+
+test("notification deletion sends explicit scopes, keeps rows on API failure and refreshes unread counts", async () => {
+  const calls = [];
+  let fail = true;
+  const { notificationService } = load("src/services/notification.service.ts", {
+    "./http": {
+      http: {
+        delete: async (...args) => {
+          calls.push(args);
+          if (fail) throw Error("Offline");
+        },
+      },
+    },
+  });
+  const { useNotificationsStore: store } = load("src/stores/notifications.store.ts", {
+    ...errors,
+    "@/services/notification.service": {
+      notificationService: {
+        ...notificationService,
+        list: async () => ({ data: [], unreadCount: 0 }),
+      },
+    },
+  });
+  store.setState({ data: [{ id: "a", readAt: null }], unreadCount: 1 });
+  assert.equal(await store.getState().remove([]), false);
+  assert.equal(calls.length, 0);
+  assert.equal(await store.getState().remove(["a"], true), false);
+  assert.equal(store.getState().data.length, 1);
+  assert.equal(store.getState().unreadCount, 1);
+  fail = false;
+  await store.getState().remove(["a"]);
+  assert.deepEqual(calls.at(-1), ["/notifications", { scope: "SELECTED", ids: ["a"] }]);
+  await store.getState().remove();
+  assert.deepEqual(calls.at(-1), ["/notifications", { scope: "ALL" }]);
+  assert.equal(store.getState().unreadCount, 0);
+  assert.equal(store.getState().deleting, false);
+});
+
+test("a notification poll started before deletion cannot restore dismissed rows", async () => {
+  const responses = [];
+  const { useNotificationsStore: store } = load("src/stores/notifications.store.ts", {
+    ...errors,
+    "@/services/notification.service": {
+      notificationService: {
+        list: () => new Promise((resolve) => responses.push(resolve)),
+        removeMany: async () => {},
+      },
+    },
+  });
+  const poll = store.getState().load();
+  const deletion = store.getState().remove(["a"]);
+  await Promise.resolve();
+  responses[1]({ data: [], unreadCount: 0 });
+  await deletion;
+  responses[0]({ data: [{ id: "a", readAt: null }], unreadCount: 1 });
+  await poll;
+  assert.deepEqual(store.getState().data, []);
+  assert.equal(store.getState().unreadCount, 0);
+});
+
+test("notification checkbox selection changes clear-all into delete-selected without marking rows as read", async () => {
+  const values = [true, null, []];
+  let index = 0;
+  const calls = [];
+  const store = {
+    data: [{ id: "a" }, { id: "b" }],
+    unreadCount: 2,
+    loading: false,
+    error: null,
+    deleting: false,
+    remove: async (...args) => {
+      calls.push(args);
+      return true;
+    },
+    read: async () => calls.push("read"),
+    load() {},
+    readAll() {},
+  };
+  const { MentionNotifications } = load("src/components/notifications/MentionNotifications.tsx", {
+    ...errors,
+    react: {
+      useEffect() {},
+      useState: () => {
+        const key = index++;
+        return [
+          values[key],
+          (value) => {
+            values[key] = typeof value === "function" ? value(values[key]) : value;
+          },
+        ];
+      },
+    },
+    "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+    "@/providers/LanguageProvider": { useTranslation: () => (key) => key },
+    "@/stores/notifications.store": { useNotificationsStore: (select) => select(store) },
+    "./NotificationRow": { NotificationRow: "NotificationRow" },
+  });
+  function nodes(n) {
+    return Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : [];
+  }
+  const render = () => {
+    index = 0;
+    return nodes(MentionNotifications());
+  };
+  let tree = render();
+  assert.equal(
+    tree
+      .filter((n) => n.type === "Button")
+      .at(-1)
+      .props.children.at(-1),
+    "notifications.deleteAll",
+  );
+  tree.find((n) => n.type === "NotificationRow").props.onSelect(true);
+  assert.deepEqual(calls, []);
+  tree = render();
+  const remove = tree.filter((n) => n.type === "Button").at(-1);
+  assert.equal(remove.props.children.at(-1), "notifications.deleteSelected");
+  await remove.props.onClick();
+  assert.deepEqual(calls, [[["a"]]]);
+  assert.deepEqual(values[2], []);
+});
+
+test("manual logout requires confirmation, permits cancellation and prevents duplicate submissions", async () => {
+  const values = [false, false, null],
+    pending = { current: false };
+  let index = 0,
+    calls = 0,
+    finish;
+  const { LogoutButton } = load("src/components/auth/LogoutButton.tsx", {
+    react: {
+      useState: () => {
+        const key = index++;
+        return [
+          values[key],
+          (next) => {
+            values[key] = next;
+          },
+        ];
+      },
+      useRef: () => pending,
+    },
+    "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+    "@/providers/LanguageProvider": { useTranslation: () => (key) => key },
+    "@/hooks": {
+      useAuth: () => ({
+        logout: () => {
+          calls++;
+          return new Promise((resolve) => {
+            finish = resolve;
+          });
+        },
+      }),
+    },
+    ...errors,
+  });
+  function nodes(n) {
+    return Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : [];
+  }
+  const render = () => {
+    index = 0;
+    return nodes(LogoutButton());
+  };
+  let buttons = render().filter((n) => n.type === "Button");
+  buttons[0].props.onClick();
+  assert.equal(values[0], true);
+  assert.equal(calls, 0);
+  buttons = render().filter((n) => n.type === "Button");
+  buttons[1].props.onClick();
+  assert.equal(values[0], false);
+  assert.equal(calls, 0);
+  buttons[0].props.onClick();
+  buttons = render().filter((n) => n.type === "Button");
+  const first = buttons[2].props.onClick();
+  await buttons[2].props.onClick();
+  assert.equal(calls, 1);
+  render()
+    .find((n) => n.type === "Modal")
+    .props.onClose();
+  assert.equal(values[0], true);
+  finish();
+  await first;
+  assert.equal(values[0], false);
+  assert.equal(values[1], false);
+});
+
+test("logout failure keeps the confirmation open and exposes the request error", async () => {
+  const values = [true, false, null];
+  let index = 0;
+  const { LogoutButton } = load("src/components/auth/LogoutButton.tsx", {
+    react: {
+      useState: () => {
+        const key = index++;
+        return [
+          values[key],
+          (next) => {
+            values[key] = next;
+          },
+        ];
+      },
+      useRef: () => ({ current: false }),
+    },
+    "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+    "@/providers/LanguageProvider": { useTranslation: () => (key) => key },
+    "@/hooks": {
+      useAuth: () => ({
+        logout: async () => {
+          throw Error("Offline");
+        },
+      }),
+    },
+    ...errors,
+  });
+  function nodes(n) {
+    return Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : [];
+  }
+  const confirm = nodes(LogoutButton()).filter((n) => n.type === "Button")[2];
+  await confirm.props.onClick();
+  assert.equal(values[0], true);
+  assert.equal(values[2], "Offline");
+  assert.equal(values[1], false);
+});
+
+test("notification rows show one issue code, category and unread status while preserving the destination", () => {
+  const React = require("react"),
+    { renderToStaticMarkup } = require("react-dom/server");
+  const { NotificationRow } = load("src/components/notifications/NotificationRow.tsx", {
+    "@/components/ui": { Button: () => null, Checkbox: () => null },
+    "@/utils": {
+      cn: (...classes) => classes.filter(Boolean).join(" "),
+      formatDateTime: (value) => value,
+    },
+    "@/providers/LanguageProvider": {
+      useTranslation: () => (key, values) =>
+        load("src/utils/translate.ts").translate(key, "en", values),
+    },
+    "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
+  });
+  const item = {
+    id: "n",
+    repositoryId: "p",
+    issueId: "issue",
+    commentId: null,
+    type: "DEADLINE",
+    title: "TASK-006: deadline reminder",
+    message: "TASK-006: Đã quá hạn.",
+    readAt: null,
+    createdAt: "2026-11-18T11:06:00Z",
+    issue: { id: "issue", issueCode: "TASK-006", title: "Deploy the demo" },
+  };
+  const html = renderToStaticMarkup(React.createElement(NotificationRow, { item, onOpen() {} }));
+  assert.equal((html.match(/TASK-006/g) ?? []).length, 1);
+  assert.match(html, /Deploy the demo/);
+  assert.match(html, /Unread/);
+  assert.match(html, /Overdue\./);
+  assert.doesNotMatch(html, /Đã quá hạn/);
+  assert.match(html, /\/projects\/p\/issues\/issue/);
+  assert.doesNotMatch(
+    renderToStaticMarkup(
+      React.createElement(NotificationRow, {
+        item: { ...item, readAt: item.createdAt },
+        onOpen() {},
+      }),
+    ),
+    /aria-label="Unread"/,
+  );
+});
+
+test("stored notification system messages localize on language change without translating user content", () => {
+  const { notificationMessage } = load("src/utils/notification.ts");
+  const { translate } = load("src/utils/translate.ts");
+  const issue = { issueCode: "TASK-006", title: "Tiêu đề tiếng Việt của người dùng" };
+  const en = (key, values) => translate(key, "en", values),
+    vi = (key, values) => translate(key, "vi", values);
+  for (const [raw, english] of [
+    ["Đã quá hạn.", "Overdue."],
+    ["Đến hạn hôm nay.", "Due today."],
+    ["Đến hạn vào ngày mai.", "Due tomorrow."],
+  ]) {
+    const item = { type: "DEADLINE", issue, message: `TASK-006: ${raw}` };
+    assert.equal(notificationMessage(item, en), english);
+    assert.equal(notificationMessage(item, vi), raw);
+  }
+  assert.equal(
+    notificationMessage(
+      {
+        type: "ASSIGNMENT",
+        issue,
+        message: "TASK-006: Người được giao việc đã thay đổi (chưa phân công).",
+      },
+      en,
+    ),
+    "This issue is unassigned.",
+  );
+  const status = notificationMessage(
+    { type: "STATUS", issue, message: "TASK-006: Trạng thái thay đổi từ Cần làm sang Hoàn thành." },
+    en,
+  );
+  assert.match(status, /Status changed from/);
+  assert.doesNotMatch(status, /TASK-006|Cần làm|Hoàn thành/);
+  assert.equal(
+    notificationMessage(
+      {
+        type: "MENTION",
+        issue,
+        message: `Trần Huy đã nhắc đến bạn trong bình luận của TASK-006: ${issue.title}.`,
+      },
+      en,
+    ),
+    "Trần Huy mentioned you in a comment.",
+  );
+  assert.equal(
+    notificationMessage(
+      { type: "PROJECT_MEMBER", message: "Bạn đã được thêm vào Project Dự án nội bộ." },
+      en,
+    ),
+    "You were added to Project Dự án nội bộ.",
+  );
+  const custom = { type: "MENTION", issue, message: "Ghi chú tự do TASK-006: Đã quá hạn." };
+  assert.equal(notificationMessage(custom, en), custom.message);
+  assert.equal(issue.title, "Tiêu đề tiếng Việt của người dùng");
+});
+
+test("invitation row actions dispatch resend or cancellation and disable actions while busy", async () => {
+  for (const busy of [false, true]) {
+    const actions = [];
+    const { InvitationActions } = load("src/components/invitations/InvitationActions.tsx", {
+      react: { useState: () => [true, () => actions.push("closed")] },
+      "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+      "@/providers/LanguageProvider": { useTranslation: () => (key) => key },
+    });
+    function nodes(n) {
+      return Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : [];
+    }
+    const tree = nodes(
+      InvitationActions({
+        email: "invited@example.com",
+        busy,
+        onResend: async () => {
+          actions.push("resend");
+          return true;
+        },
+        onCancel: () => actions.push("confirm-cancel"),
+      }),
+    );
+    const buttons = tree.filter((n) => n.type === "Button");
+    assert.equal(buttons.length, 3);
+    assert.ok(buttons.every((button) => button.props.disabled === busy));
+    if (!busy) {
+      await buttons[1].props.onClick();
+      assert.deepEqual(actions, ["closed", "resend"]);
+      actions.length = 0;
+      buttons[2].props.onClick();
+      assert.deepEqual(actions, ["closed", "confirm-cancel"]);
+    }
+  }
+});
+
+test("settings navigation prevents fragment jumps and explicitly scrolls the target smoothly", () => {
+  const previousWindow = globalThis.window,
+    previousDocument = globalThis.document;
+  const calls = [];
+  let reduced = false;
+  const target = {
+    setAttribute: (...args) => calls.push(["attribute", ...args]),
+    focus: (options) => calls.push(["focus", options]),
+    scrollIntoView: (options) => calls.push(["scroll", options]),
+  };
+  globalThis.document = { getElementById: (id) => (id === "profile" ? target : null) };
+  globalThis.window = {
+    matchMedia: () => ({ matches: reduced }),
+    location: { hash: "" },
+    history: {
+      state: { existing: true },
+      pushState: (...args) => calls.push(["history", ...args]),
+    },
+  };
+  try {
+    const { navigateSettingsSection } = load("src/utils/settingsNavigation.ts");
+    const event = { button: 0, preventDefault: () => calls.push(["prevent"]) };
+    assert.equal(navigateSettingsSection(event, "profile"), true);
+    assert.deepEqual(
+      calls.find((c) => c[0] === "scroll"),
+      ["scroll", { behavior: "smooth", block: "start" }],
+    );
+    assert.deepEqual(
+      calls.find((c) => c[0] === "focus"),
+      ["focus", { preventScroll: true }],
+    );
+    assert.deepEqual(calls.at(-1), ["history", { existing: true }, "", "#profile"]);
+    assert.equal(calls[0][0], "prevent");
+    calls.length = 0;
+    reduced = true;
+    navigateSettingsSection(event, "profile");
+    assert.equal(calls.find((c) => c[0] === "scroll")[1].behavior, "instant");
+    calls.length = 0;
+    assert.equal(navigateSettingsSection({ ...event, ctrlKey: true }, "profile"), false);
+    assert.equal(navigateSettingsSection(event, "missing"), false);
+    assert.deepEqual(calls, []);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});
+
+test("account deletion requires a loaded plan, retains errors and submits only through its service", async () => {
+  const calls = [];
+  let fail = true;
+  const { useAccountDeletionStore: store } = load("src/stores/account-deletion.store.ts", {
+    ...errors,
+    "@/services/account-deletion.service": {
+      accountDeletionService: {
+        plan: async () => [{ id: "p", name: "Project", successors: [] }],
+        remove: async (payload) => {
+          calls.push(payload);
+          if (fail) throw Error("Owner changed");
+          return { deleted: true };
+        },
+      },
+    },
+  });
+  const payload = {
+    confirmation: "account",
+    projects: [{ projectId: "p", action: "DELETE", projectName: "Project" }],
+  };
+  assert.equal(await store.getState().remove(payload), false);
+  assert.equal(calls.length, 0);
+  await store.getState().load();
+  assert.equal(await store.getState().remove(payload), false);
+  assert.equal(store.getState().error, "Owner changed");
+  assert.equal(store.getState().loaded, false);
+  fail = false;
+  await store.getState().load();
+  assert.equal(await store.getState().remove(payload), true);
+  assert.deepEqual(store.getState().projects, []);
+  assert.equal(store.getState().busy, false);
+});
+
+test("account deletion modal blocks missing project decisions and redirects only after confirmed success", async () => {
+  const redirects = [],
+    calls = [];
+  const previous = globalThis.window;
+  globalThis.window = { location: { replace: (value) => redirects.push(value) } };
+  try {
+    for (const valid of [false, true]) {
+      const values = [
+        true,
+        "account",
+        valid ? { p: { projectId: "p", action: "TRANSFER", successorId: "member" } } : {},
+      ];
+      let index = 0;
+      const state = {
+        loaded: true,
+        loading: false,
+        busy: false,
+        error: null,
+        projects: [{ id: "p", name: "Project", successors: [{ id: "member", name: "Member" }] }],
+        remove: async (payload) => {
+          calls.push(payload);
+          return true;
+        },
+        load() {},
+      };
+      const { DeleteAccountSection } = load("src/components/auth/DeleteAccountSection.tsx", {
+        react: { useState: () => [values[index++], () => {}] },
+        "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+        "@/providers/LanguageProvider": { useTranslation: () => (key) => key },
+        "@/stores/account-deletion.store": { useAccountDeletionStore: () => state },
+      });
+      function nodes(n) {
+        return Array.isArray(n)
+          ? n.flatMap(nodes)
+          : n?.props
+            ? [n, ...nodes(n.props.children)]
+            : [];
+      }
+      const tree = nodes(DeleteAccountSection({ login: "account" }));
+      await tree.find((n) => n.type === "form").props.onSubmit({ preventDefault() {} });
+      assert.equal(calls.length, valid ? 1 : 0);
+      assert.equal(redirects.length, valid ? 1 : 0);
+    }
+    assert.deepEqual(redirects, ["/login"]);
+  } finally {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  }
+});
+
 test("AI report presets use Vietnam calendar dates and validate bounded custom periods", () => {
   const { summaryPresetRange, validSummaryRange } = load("src/utils/summaryPeriod.ts");
   const now = Date.parse("2026-11-22T18:00:00Z"); // Monday in Vietnam

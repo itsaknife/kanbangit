@@ -9,8 +9,8 @@ export const repositoryService = {
     http.delete<{ id: string }>(`/projects/${id}`, { confirmation }),
   available: () => http.get<AvailableRepository[]>("/github/projects/available"),
   import: (githubId: string) => http.post<Repository>("/github/projects/import", { githubId }),
-  transferOwner: (repoId: string, memberId: string) =>
-    http.patch<{ message: string }>(`/projects/${repoId}/owner`, { memberId }),
+  transferOwner: (repoId: string, memberId: string, confirmation: string) =>
+    http.patch<{ message: string }>(`/projects/${repoId}/owner`, { memberId, confirmation }),
   create: (payload: CreateRepositoryPayload) =>
     http.post<Repository>(
       payload.providerType === "KANBANGIT" ? "/projects" : "/github/projects",

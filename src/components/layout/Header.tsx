@@ -3,11 +3,12 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
-import { Avatar, Button, Popover, PopoverTrigger, PopoverContent } from "@/components/ui";
+import { Avatar, Popover, PopoverTrigger, PopoverContent } from "@/components/ui";
 import { ROUTES } from "@/constants";
 import { useAuth } from "@/hooks";
 import { ThemeToggle } from "./ThemeToggle";
-import { PanelsTopLeft, LogOut, UserRound } from "lucide-react";
+import { PanelsTopLeft, UserRound } from "lucide-react";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { RepositorySwitcher } from "@/components/repositories/RepositorySwitcher";
 import { useState } from "react";
 import { MentionNotifications } from "@/components/notifications/MentionNotifications";
@@ -15,7 +16,7 @@ import { ThemeOptions, LanguageOptions } from "@/components/auth/PreferenceContr
 
 export function Header() {
   const t = useTranslation();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
@@ -74,16 +75,7 @@ export function Header() {
                 </div>
               </PopoverContent>
             </Popover>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={logout}
-              aria-label={t("common.signOut")}
-              title={t("common.signOut")}
-              className="text-red-500 hover:bg-red-500/10 hover:text-red-600"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </Button>
+            <LogoutButton />
           </div>
         )}
       </div>

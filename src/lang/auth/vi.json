@@ -1,5 +1,6 @@
 {
-  "backToProjects": "Quay lại repository",
+  "confirmSignOutDescription": "Bạn có chắc muốn đăng xuất khỏi KanbanGit không?",
+  "backToProjects": "Quay lại",
   "accountSettings": "Cài đặt tài khoản",
   "profile": "Hồ sơ hiển thị",
   "connectedAccounts": "Tài khoản kết nối",
@@ -40,5 +41,19 @@
   "thePreviousSignInWasIncompleteChoose": "Phiên đăng nhập trước chưa hoàn tất. Hãy chọn Đăng nhập bằng Google hoặc GitHub để bắt đầu lại.",
   "theAuthenticationSessionExpiredOrDoesNot": "Phiên xác thực đã hết hạn hoặc không khớp. Hãy bắt đầu lại từ nút Đăng nhập hoặc Liên kết, sử dụng cùng trình duyệt và địa chỉ ứng dụng.",
   "yourKanbanGitSessionExpiredPleaseSignIn": "Phiên KanbanGit đã hết hạn. Vui lòng đăng nhập lại.",
-  "googleGitHubAuthenticationWasNotCompletedTry": "Chưa hoàn tất xác thực với Google/GitHub. Hãy thử lại và kiểm tra quyền truy cập đã cấp."
+  "googleGitHubAuthenticationWasNotCompletedTry": "Chưa hoàn tất xác thực với Google/GitHub. Hãy thử lại và kiểm tra quyền truy cập đã cấp.",
+  "dangerZone": "Vùng nguy hiểm",
+  "deleteAccount": "Xóa tài khoản",
+  "deleteAccountDescription": "Xóa đăng nhập và hồ sơ cá nhân. Dữ liệu cộng tác của các Project được giữ lại trừ khi bạn chọn xóa Project đang sở hữu.",
+  "deleteAccountWarning": "Thao tác không thể hoàn tác. Hãy xử lý từng Project đang sở hữu. Không xóa tài khoản, repository hoặc issue gốc trên Google/GitHub.",
+  "projectDisposition": "Xử lý Project",
+  "chooseDisposition": "Chọn cách xử lý",
+  "keepProjectTransfer": "Giữ Project và chuyển Owner",
+  "deleteProjectData": "Xóa dữ liệu Project trong KanbanGit",
+  "newOwner": "Owner mới",
+  "chooseNewOwner": "Chọn thành viên",
+  "confirmProjectName": "Nhập chính xác tên Project phía trên",
+  "noSuccessor": "Chưa có thành viên đủ điều kiện. Hãy thêm thành viên trước nếu muốn giữ Project.",
+  "confirmAccountLogin": "Nhập {login} để xác nhận",
+  "confirmDeleteAccount": "Xác nhận xóa tài khoản"
 }

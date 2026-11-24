@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 test("project deletion requires the exact displayed name and keeps failed confirmation local", async () => {
   const calls = [];
   const render = mount("src/components/repositories/ProjectSettings.tsx", "ProjectSettings", {
+    "./TransferOwnershipModal": { TransferOwnershipModal: "TransferOwnershipModal" },
     "next/navigation": { useRouter: () => ({ replace: (url) => calls.push(url) }) },
     "@/hooks": {
       useRepoId: () => "project",
