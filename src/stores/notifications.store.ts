@@ -8,6 +8,8 @@ interface Store {
   unreadCount: number;
   loading: boolean;
   error: string | null;
+  deleting: boolean;
+  remove: (ids?: string[], single?: boolean) => Promise<boolean>;
   load: () => Promise<void>;
   read: (id: string) => Promise<void>;
   readAll: () => Promise<void>;
@@ -18,6 +20,30 @@ export const useNotificationsStore = create<Store>((set, get) => ({
   unreadCount: 0,
   loading: false,
   error: null,
+  deleting: false,
+  remove: async (ids, single = false) => {
+    if (get().deleting || (ids !== undefined && ids.length === 0)) return false;
+    set({ deleting: true, error: null });
+    try {
+      if (single && ids?.length === 1) await notificationService.remove(ids[0]);
+      else await notificationService.removeMany(ids);
+      // Invalidate any poll started before the mutation so deleted rows cannot reappear.
+      version++;
+      const previous = get().data;
+      const removed = previous.filter((n) => ids === undefined || ids.includes(n.id));
+      set({
+        data: previous.filter((n) => !removed.includes(n)),
+        unreadCount: Math.max(0, get().unreadCount - removed.filter((n) => !n.readAt).length),
+      });
+      await get().load();
+      return true;
+    } catch (error) {
+      set({ error: getErrorMessage(error) });
+      return false;
+    } finally {
+      set({ deleting: false });
+    }
+  },
   load: async () => {
     const request = ++version;
     set({ loading: true, error: null });

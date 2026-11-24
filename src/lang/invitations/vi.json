@@ -1,4 +1,8 @@
 {
+  "actions": "Thao tác lời mời",
+  "invitationActions": "Thao tác lời mời cho {email}",
+  "resendInvitation": "Gửi lại lời mời",
+  "invitationResent": "Đã gửi lại lời mời đến {email}.",
   "theInvitationLinkIsMissingAToken": "Liên kết lời mời thiếu token hoặc đã hết phiên. Vui lòng mở lại email lời mời.",
   "unableToSaveTheInvitationInThis": "Không thể lưu lời mời trong phiên trình duyệt. Hãy cho phép session storage và mở lại email.",
   "projectInvitation": "Lời mời tham gia Project",

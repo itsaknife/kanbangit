@@ -114,6 +114,9 @@ export function NotificationPreferences() {
               </div>
             ))}
           </fieldset>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t("notifications.emailDisabledByDefault")}
+          </p>
           <div className="mt-4 flex items-center justify-end gap-3">
             {saved && (
               <p role="status" className="text-sm">

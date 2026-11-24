@@ -18,6 +18,8 @@ import { useGithubInvitationsStore } from "@/stores/github-invitations.store";
 import { filterGithubInvitations } from "@/utils/memberList";
 import { filterPendingInvitations, filterMembers } from "@/utils/memberList";
 import { ROUTES } from "@/constants";
+import { InvitationActions } from "@/components/invitations/InvitationActions";
+import { TransferOwnershipModal } from "./TransferOwnershipModal";
 export function RepositoryMembers() {
   const t = useTranslation();
   const id = useRepoId();
@@ -27,17 +29,17 @@ export function RepositoryMembers() {
   const state = useMembersStore((s) => s.byRepository[id]);
   const fetch = useMembersStore((s) => s.fetch);
   const sync = useMembersStore((s) => s.sync);
-  const transfer = useMembersStore((s) => s.transfer);
   const remove = useMembersStore((s) => s.remove);
   const leave = useMembersStore((s) => s.leave);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("ALL");
   const [status, setStatus] = useState("ACTIVE");
+  const [transferring, setTransferring] = useState<string | null>(null);
   const [target, setTarget] = useState<{
     id: string;
     name: string;
-    action: "transfer" | "remove" | "leave";
+    action: "remove" | "leave";
   } | null>(null);
   useEffect(() => {
     void fetch(id);
@@ -45,6 +47,9 @@ export function RepositoryMembers() {
   const invitations = useInvitationsStore((s) => s.byProject[id]);
   const loadInvitations = useInvitationsStore((s) => s.load);
   const revoke = useInvitationsStore((s) => s.revoke);
+  const resend = useInvitationsStore((s) => s.resend);
+  const [resent, setResent] = useState<{ projectId: string; email: string } | null>(null);
+  const resentEmail = resent?.projectId === id ? resent.email : "";
   const [revoking, setRevoking] = useState<ProjectInvitation | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const local = repository?.providerType === "KANBANGIT";
@@ -175,6 +180,11 @@ export function RepositoryMembers() {
       </div>
       {state?.loading && <Spinner />}
       {state?.error && <ErrorMessage message={state.error} onRetry={() => fetch(id)} />}
+      {showInvitations && resentEmail && !invitations?.error && (
+        <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+          {t("invitations.invitationResent", { email: resentEmail })}
+        </p>
+      )}
       {showInvitations && invitations?.error && (
         <ErrorMessage message={invitations.error} onRetry={() => loadInvitations(id)} />
       )}
@@ -246,9 +256,7 @@ export function RepositoryMembers() {
                             size="sm"
                             variant="ghost"
                             disabled={state.busy}
-                            onClick={() =>
-                              setTarget({ id: member.id, name: member.login, action: "transfer" })
-                            }
+                            onClick={() => setTransferring(member.id)}
                           >
                             {t("repositories.transferOwnership")}
                           </Button>
@@ -289,14 +297,20 @@ export function RepositoryMembers() {
                     {t("invitations.pending")}
                   </td>
                   <td className="px-4 py-4 text-right">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={invitations?.busy}
-                      onClick={() => setRevoking(invitation)}
-                    >
-                      {t("teams.cancelInvitation")}
-                    </Button>
+                    <InvitationActions
+                      email={invitation.email}
+                      busy={invitations?.busy ?? false}
+                      onResend={async () => {
+                        setResent(null);
+                        const success = await resend(id, invitation.id);
+                        if (success) setResent({ projectId: id, email: invitation.email });
+                        return success;
+                      }}
+                      onCancel={() => {
+                        setResent(null);
+                        setRevoking(invitation);
+                      }}
+                    />
                   </td>
                 </tr>
               ))}
@@ -376,29 +390,32 @@ export function RepositoryMembers() {
           onClose={() => setInviteOpen(false)}
         />
       )}
+      {transferring && canManage && repository && (
+        <TransferOwnershipModal
+          key={`${id}:${transferring}`}
+          projectId={id}
+          projectName={repository.displayName ?? repository.fullName}
+          initialMemberId={transferring}
+          onClose={() => setTransferring(null)}
+        />
+      )}
       <Modal
         open={!!target}
         title={
-          target?.action === "transfer"
-            ? t("repositories.transferOwnership")
-            : target?.action === "leave"
-              ? t("repositories.leaveProject")
-              : t("repositories.removeMember")
+          target?.action === "leave"
+            ? t("repositories.leaveProject")
+            : t("repositories.removeMember")
         }
         onClose={() => {
           if (!state?.busy) setTarget(null);
         }}
       >
         <p className="text-sm">
-          {target?.action === "transfer"
-            ? t("repositories.youWillBecomeAMemberAndTransfer", {
-                value0: target.name,
-              })
-            : target?.action === "leave"
-              ? t("repositories.youWillLoseAccessToThisProject")
-              : t("repositories.removeFromTheProjectWorkHistoryIs", {
-                  value0: target?.name,
-                })}
+          {target?.action === "leave"
+            ? t("repositories.youWillLoseAccessToThisProject")
+            : t("repositories.removeFromTheProjectWorkHistoryIs", {
+                value0: target?.name,
+              })}
         </p>
         {state?.error && <ErrorMessage message={state.error} />}
         <div className="mt-4 flex justify-end gap-2">
@@ -406,16 +423,11 @@ export function RepositoryMembers() {
             {t("common.cancel")}
           </Button>
           <Button
-            variant={target?.action === "transfer" ? "primary" : "danger"}
+            variant="danger"
             loading={state?.busy}
             onClick={async () => {
               if (!target) return;
-              const ok =
-                target.action === "transfer"
-                  ? await transfer(id, target.id)
-                  : target.action === "leave"
-                    ? await leave(id)
-                    : await remove(id, target.id);
+              const ok = target.action === "leave" ? await leave(id) : await remove(id, target.id);
               if (ok) {
                 setTarget(null);
                 if (target.action === "leave") router.replace(ROUTES.repositories);

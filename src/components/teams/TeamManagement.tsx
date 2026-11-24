@@ -1,7 +1,7 @@
 "use client";
 import { useTranslation } from "@/providers/LanguageProvider";
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Eye, Pen, Plus, Trash2 } from "lucide-react";
 import { useRepoId, useRepository } from "@/hooks";
 import { useTeamsStore } from "@/stores/teams.store";
 import { useMembersStore } from "@/stores/members.store";
@@ -88,18 +88,22 @@ export function TeamManagement() {
             {canManage && (
               <div className="flex flex-wrap gap-1">
                 <Button
-                  size="sm"
-                  variant="ghost"
+                  size="icon"
+                  variant="secondary"
+                  title={t("common.members")}
+                  aria-label={t("common.members")}
                   disabled={state.busy}
                   onClick={() =>
                     setMembership({ team, ids: team.members.map((m) => m.repositoryMemberId) })
                   }
                 >
-                  {t("common.members")}
+                  <Eye className="size-3.5" aria-hidden="true" />
                 </Button>
                 <Button
-                  size="sm"
-                  variant="ghost"
+                  size="icon"
+                  variant="secondary"
+                  title={t("teams.editTeam")}
+                  aria-label={t("teams.editTeam")}
                   disabled={state.busy}
                   onClick={() =>
                     setEditor({
@@ -109,16 +113,17 @@ export function TeamManagement() {
                     })
                   }
                 >
-                  {t("teams.edit")}
+                  <Pen className="size-3.5" aria-hidden="true" />
                 </Button>
                 <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive"
+                  size="icon"
+                  variant="danger-outline"
+                  title={t("teams.deleteTeam")}
+                  aria-label={t("teams.deleteTeam")}
                   disabled={state.busy}
                   onClick={() => setDeleting(team)}
                 >
-                  {t("common.delete2")}
+                  <Trash2 className="size-3.5" aria-hidden="true" />
                 </Button>
               </div>
             )}

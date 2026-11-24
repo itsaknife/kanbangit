@@ -1,4 +1,8 @@
 {
+  "actions": "Invitation actions",
+  "invitationActions": "Invitation actions for {email}",
+  "resendInvitation": "Resend invitation",
+  "invitationResent": "Invitation resent to {email}.",
   "theInvitationLinkIsMissingAToken": "The invitation link is missing a token or the session has expired. Please reopen the invitation email.",
   "unableToSaveTheInvitationInThis": "Unable to save the invitation in this browser session. Allow session storage and reopen the email.",
   "projectInvitation": "Project invitation",

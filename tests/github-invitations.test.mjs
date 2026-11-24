@@ -214,6 +214,7 @@ test("Team entry loads pending invitations only for GitHub Owners and never auto
       effects = [];
     const members = { members: [], canManage, loading: false };
     const Component = load("src/components/repositories/RepositoryMembers.tsx", {
+      "./TransferOwnershipModal": { TransferOwnershipModal: "TransferOwnershipModal" },
       react: {
         useState: (value) => [typeof value === "function" ? value() : value, () => {}],
         useEffect: (effect) => effects.push(effect),
@@ -248,6 +249,7 @@ test("Team entry loads pending invitations only for GitHub Owners and never auto
         GithubInviteSheet: "GithubInviteSheet",
       },
       "@/components/invitations/InviteMembersSheet": { InviteMembersSheet: "InviteMembersSheet" },
+      "@/components/invitations/InvitationActions": { InvitationActions: "InvitationActions" },
       "@/utils/memberList": {
         filterMembers: () => [],
         filterPendingInvitations: () => [],

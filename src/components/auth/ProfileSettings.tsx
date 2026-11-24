@@ -80,6 +80,7 @@ export function ProfileSettings({ user }: { user: User }) {
           id="profile-avatar"
           label={t("auth.uploadAvatar")}
           type="file"
+          className="text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-muted file:px-3 file:py-0.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-accent disabled:file:cursor-not-allowed"
           accept="image/png,image/jpeg,image/webp"
           onChange={(e) => {
             const selected = e.target.files?.[0];

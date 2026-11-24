@@ -1,4 +1,5 @@
 {
+  "confirmSignOutDescription": "Are you sure you want to sign out of KanbanGit?",
   "backToProjects": "Back to projects",
   "accountSettings": "Account settings",
   "profile": "Profile",
@@ -40,5 +41,19 @@
   "thePreviousSignInWasIncompleteChoose": "The previous sign-in was incomplete. Choose Google or GitHub to start again.",
   "theAuthenticationSessionExpiredOrDoesNot": "The authentication session expired or does not match. Start again from Sign in or Connect using the same browser and app address.",
   "yourKanbanGitSessionExpiredPleaseSignIn": "Your KanbanGit session expired. Please sign in again.",
-  "googleGitHubAuthenticationWasNotCompletedTry": "Google/GitHub authentication was not completed. Try again and check the permissions you granted."
+  "googleGitHubAuthenticationWasNotCompletedTry": "Google/GitHub authentication was not completed. Try again and check the permissions you granted.",
+  "dangerZone": "Danger zone",
+  "deleteAccount": "Delete account",
+  "deleteAccountDescription": "Remove your sign-in methods and personal profile. Shared Project data is retained unless you choose to delete a Project you own.",
+  "deleteAccountWarning": "This cannot be undone. Choose what happens to each Project you own. Your Google/GitHub accounts and original repositories or issues will not be deleted.",
+  "projectDisposition": "Project action",
+  "chooseDisposition": "Choose an action",
+  "keepProjectTransfer": "Keep Project and transfer ownership",
+  "deleteProjectData": "Delete Project data in KanbanGit",
+  "newOwner": "New Owner",
+  "chooseNewOwner": "Choose a member",
+  "confirmProjectName": "Type the exact Project name above",
+  "noSuccessor": "No eligible members. Add a member first if you want to keep this Project.",
+  "confirmAccountLogin": "Type {login} to confirm",
+  "confirmDeleteAccount": "Confirm account deletion"
 }

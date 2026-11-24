@@ -12,6 +12,8 @@ export const invitationService = {
   list: (id: string) => http.get<ProjectInvitation[]>(path(id)),
   create: (id: string, email: string) => http.post<unknown>(path(id), { email }),
   revoke: (id: string, invitationId: string) => http.delete<unknown>(`${path(id)}/${invitationId}`),
+  resend: (id: string, invitationId: string) =>
+    http.post<unknown>(`${path(id)}/${invitationId}/resend`),
   accept: (id: string, invitationId: string, token: string) =>
     http.post<unknown>(`${path(id)}/${invitationId}/accept`, { token }),
 };
