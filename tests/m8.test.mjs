@@ -827,6 +827,7 @@ function dashboardData(role) {
   const base = {
     role,
     progress: { percentage: 0, completed: 0, total: 0, series: [] },
+    personalProgress: { percentage: 0, completed: 0, total: 0, series: [] },
     time: { totalMinutes: 0, daily: [] },
     deadlines: { upcoming: [], overdue: [] },
   };
@@ -858,6 +859,7 @@ test("Owner and Member render exactly their five analytics sections and only Own
     };
     const block = ({ children }) => React.createElement("div", null, children);
     const Component = load("src/components/dashboard/DashboardOverview.tsx", {
+      "@/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
       "@/providers/LanguageProvider": {
         useTranslation: () => (key) => translate(key, "en"),
         useLanguage: () => ({ language: "en" }),
