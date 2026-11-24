@@ -47,6 +47,15 @@ export function RepositorySwitcher() {
   };
   return (
     <>
+      <Link
+        href={repoId ? ROUTES.board(repoId) : ROUTES.repositories}
+        onClick={() => setOpen(false)}
+        className="flex h-7 min-w-0 items-center rounded-md px-1.5 text-xs font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="max-w-[35vw] truncate sm:max-w-80">
+          {current?.displayName ?? current?.fullName ?? "Kanbangit"}
+        </span>
+      </Link>
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -54,18 +63,17 @@ export function RepositorySwitcher() {
           if (next) setSearch("");
         }}
       >
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={t("repositories.selectProject")}
-            className="flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="max-w-[35vw] truncate sm:max-w-80">
-              {current?.displayName ?? current?.fullName ?? "Kanbangit"}
-            </span>
-            <ChevronsUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
-          </button>
-        </PopoverTrigger>
+        <Tooltip content={t("repositories.selectProject")}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={t("repositories.selectProject")}
+              className="flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronsUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+            </button>
+          </PopoverTrigger>
+        </Tooltip>
         <PopoverContent
           compact
           align="start"

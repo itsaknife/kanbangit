@@ -230,7 +230,7 @@ export function RepositoryMembers() {
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {member.email || `@${member.login}`}
+                          @{member.login}
                           {!local && ` · ${member.githubPermission}`}
                           {!member.userId ? t("repositories.hasNotSignedInToKanbanGit") : ""}
                         </p>

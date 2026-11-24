@@ -10,7 +10,8 @@ import { DASHBOARD_COLORS } from "@/utils/dashboard";
 import { DashboardFilters } from "./DashboardFilters";
 import { MemberWorkloadChart } from "./MemberWorkloadChart";
 import { DashboardIssueList } from "./DashboardIssueList";
-import { ProgressChart, TimeChart } from "./DashboardCharts";
+import { TimeChart } from "./DashboardCharts";
+import { DashboardProgress } from "./DashboardProgress";
 import type { ReactNode } from "react";
 function Section({
   title,
@@ -103,7 +104,7 @@ export function DashboardOverview() {
         </Section>
       )}
       <Section
-        title={t(owner ? "dashboard.progress" : "dashboard.myProgress")}
+        title={t("dashboard.progress")}
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <DashboardFilters
@@ -129,16 +130,11 @@ export function DashboardOverview() {
           </div>
         }
       >
-        <p className="text-2xl font-semibold tabular-nums">
-          {stats.progress.percentage.toFixed(1)}%{" "}
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            {stats.progress.completed}/{stats.progress.total} {t("dashboard.doneClosed")}
-          </span>
-        </p>
-        <ProgressChart data={stats.progress.series} />
-        {stats.progress.historyIncomplete && (
-          <p className="text-xs text-muted-foreground">{t("dashboard.incompleteHistory")}</p>
-        )}
+        <DashboardProgress
+          key={id}
+          progress={stats.progress}
+          personalProgress={stats.personalProgress}
+        />
       </Section>
       {stats.role === "OWNER" && (
         <Section title={t("dashboard.workload")}>

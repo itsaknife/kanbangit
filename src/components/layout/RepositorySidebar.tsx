@@ -31,8 +31,16 @@ export function RepositorySidebar({ repoId }: { repoId: string }) {
     { href: `/projects/${repoId}/time`, label: t("common.time"), icon: Clock3 },
     { href: `/projects/${repoId}/teams`, label: "Team", icon: Users },
     { href: `/projects/${repoId}/notifications`, label: t("common.notifications"), icon: Bell },
-    { href: `/projects/${repoId}/trackers`, label: "Trackers", icon: Tags },
-    { href: `/projects/${repoId}/settings`, label: t("common.projectSettings"), icon: Settings },
+    ...(repository?.canManage === true
+      ? [
+          { href: `/projects/${repoId}/trackers`, label: "Trackers", icon: Tags },
+          {
+            href: `/projects/${repoId}/settings`,
+            label: t("common.projectSettings"),
+            icon: Settings,
+          },
+        ]
+      : []),
     ...(repository?.canManage && repository.providerType === "GITHUB"
       ? [{ href: `/projects/${repoId}/sync`, label: "GitHub Sync", icon: RefreshCw }]
       : []),

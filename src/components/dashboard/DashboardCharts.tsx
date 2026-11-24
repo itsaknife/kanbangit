@@ -22,10 +22,16 @@ const tooltipStyle = {
   borderRadius: 6,
   fontSize: 12,
 };
-export function ProgressChart({ data }: { data: DashboardStats["progress"]["series"] }) {
+export function ProgressChart({
+  data,
+  label = "dashboard.progress",
+}: {
+  data: DashboardStats["progress"]["series"];
+  label?: string;
+}) {
   const t = useTranslation();
   return (
-    <div className="h-60" role="img" aria-label={t("dashboard.progressHistory")}>
+    <div className="h-60" role="img" aria-label={`${t(label)} · ${t("dashboard.progressHistory")}`}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
@@ -39,7 +45,7 @@ export function ProgressChart({ data }: { data: DashboardStats["progress"]["seri
           <Tooltip
             contentStyle={tooltipStyle}
             labelFormatter={(value) => formatDate(String(value))}
-            formatter={(value) => [`${Number(value).toFixed(1)}%`, t("dashboard.progress")]}
+            formatter={(value) => [`${Number(value).toFixed(1)}%`, t(label)]}
           />
           <Line
             dataKey="percentage"

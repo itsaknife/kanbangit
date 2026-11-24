@@ -24,21 +24,23 @@ export interface DashboardIssue {
   status: IssueStatus;
   endDate: string | null;
 }
+export interface ProgressMetrics {
+  total: number;
+  completed: number;
+  percentage: number;
+  series: {
+    date: string;
+    total: number;
+    completed: number | null;
+    percentage: number | null;
+    unknown: number;
+  }[];
+  historyIncomplete: boolean;
+}
 interface Base {
   timezone: string;
-  progress: {
-    total: number;
-    completed: number;
-    percentage: number;
-    series: {
-      date: string;
-      total: number;
-      completed: number | null;
-      percentage: number | null;
-      unknown: number;
-    }[];
-    historyIncomplete: boolean;
-  };
+  progress: ProgressMetrics;
+  personalProgress: ProgressMetrics;
   time: { totalMinutes: number; daily: { date: string; minutes: number }[] };
   deadlines: { upcoming: DashboardIssue[]; overdue: DashboardIssue[] };
 }
