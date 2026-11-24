@@ -57,6 +57,43 @@ function text(node) {
   return node?.props ? text(node.props.children) : "";
 }
 
+test("Project sidebar shows administrative tabs only for confirmed Owners and updates after a role change", () => {
+  let repository;
+  const render = mount("src/components/layout/RepositorySidebar.tsx", "RepositorySidebar", {
+    "next/link": { default: "Link" },
+    "next/navigation": { usePathname: () => "/projects/p/board" },
+    "@/components/ui/Tooltip": { Tooltip: "Tooltip" },
+    "@/hooks/useRepository": { useRepository: () => ({ repository }) },
+    "@/constants": {
+      ROUTES: {
+        board: (id) => `/projects/${id}/board`,
+        issues: (id) => `/projects/${id}/issues`,
+        dashboard: (id) => `/projects/${id}/dashboard`,
+        repositories: "/projects",
+      },
+    },
+    "@/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
+  });
+  const links = () =>
+    elements(render({ repoId: "p" }))
+      .filter((node) => node.type === "Link")
+      .map((node) => node.props.href);
+  for (const providerType of ["GITHUB", "KANBANGIT"]) {
+    for (const canManage of [true, false, undefined]) {
+      repository = canManage === undefined ? undefined : { providerType, canManage };
+      const hrefs = links();
+      for (const page of ["trackers", "settings"])
+        assert.equal(hrefs.includes(`/projects/p/${page}`), canManage === true);
+      assert.equal(
+        hrefs.includes("/projects/p/sync"),
+        canManage === true && providerType === "GITHUB",
+      );
+      for (const page of ["board", "dashboard", "time", "teams", "notifications"])
+        assert.ok(hrefs.includes(`/projects/p/${page}`));
+    }
+  }
+});
+
 test("Project name navigates directly to Kanban and only the separate switcher control opens its popup", () => {
   for (const repoId of ["p1", undefined]) {
     const render = mount(

@@ -179,7 +179,15 @@ test("Team opens the shared confirmation for its selected member without transfe
     "@/stores/members.store": {
       useMembersStore: (select) =>
         select({
-          byRepository: { project: { members: [owner, successor], canManage: true } },
+          byRepository: {
+            project: {
+              members: [
+                { ...owner, displayName: "Owner display name" },
+                { ...successor, displayName: "Member display name", email: "private@example.test" },
+              ],
+              canManage: true,
+            },
+          },
           fetch() {},
           transfer: () => calls.push("transfer"),
         }),
@@ -204,6 +212,19 @@ test("Team opens the shared confirmation for its selected member without transfe
     "./TransferOwnershipModal": { TransferOwnershipModal: "TransferOwnershipModal" },
   });
   const nodes = () => elements(render());
+  const text = (node) =>
+    typeof node === "string"
+      ? node
+      : Array.isArray(node)
+        ? node.map(text).join("")
+        : node?.props
+          ? text(node.props.children)
+          : "";
+  const paragraphs = nodes().filter((node) => node.type === "p");
+  assert.ok(paragraphs.some((node) => text(node).startsWith("Owner display name")));
+  assert.ok(paragraphs.some((node) => text(node) === "Member display name"));
+  assert.ok(paragraphs.some((node) => text(node) === "@successor"));
+  assert.ok(!paragraphs.some((node) => text(node).includes("private@example.test")));
   nodes()
     .find((node) => node.type === "Button" && node.props.children === "Chuyển quyền Owner")
     .props.onClick();
