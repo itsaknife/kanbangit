@@ -53,9 +53,6 @@ export function WorklogForm({
         }
       }}
     >
-      <p className="text-sm text-muted-foreground">
-        {t("worklogs.logCompletedWorkVietnamTimeUTC7")}
-      </p>
       {worklog ? (
         <p className="text-sm">
           {t("worklogs.loggedBy")}
@@ -73,7 +70,7 @@ export function WorklogForm({
           />
         )
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-end gap-4 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem]">
         <DateTimePicker
           id="worklog-start"
           label={t("common.start")}
@@ -90,12 +87,16 @@ export function WorklogForm({
           max={vietnamDateTimeInput(new Date().toISOString())}
           onChange={setEnd}
         />
-      </div>
-      <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-3 text-sm">
-        <span className="text-muted-foreground">{t("worklogs.calculatedDuration")}</span>
-        <strong>
-          {Number.isFinite(duration) && duration > 0 ? formatDuration(duration, language) : "—"}
-        </strong>
+        <div className="min-w-0 space-y-1.5 sm:col-span-2 md:col-span-1">
+          <p className="text-sm font-medium">{t("worklogs.calculatedDuration")}</p>
+          <output
+            htmlFor="worklog-start worklog-end"
+            aria-live="polite"
+            className="flex h-10 items-center rounded-md border bg-muted/30 px-3 text-sm font-medium tabular-nums"
+          >
+            {Number.isFinite(duration) && duration > 0 ? formatDuration(duration, language) : "—"}
+          </output>
+        </div>
       </div>
       <Textarea
         id="worklog-description"

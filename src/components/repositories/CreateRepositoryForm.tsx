@@ -2,7 +2,7 @@
 import { useTranslation } from "@/providers/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import { Button, Input, Textarea, Select, ErrorMessage, Modal } from "@/components/ui";
-import { FolderGit2, Globe, LockKeyhole, Plus } from "lucide-react";
+import { Globe, LockKeyhole, Plus } from "lucide-react";
 import { useAuth } from "@/hooks";
 import { useRepositoriesStore } from "@/stores";
 import { getErrorMessage } from "@/utils";
@@ -69,12 +69,8 @@ export function CreateRepositoryForm({
       )}
       <Modal
         open={open}
-        title={
-          <span className="flex items-center gap-2 pr-8">
-            <FolderGit2 className="h-4 w-4 text-muted-foreground" />
-            {t("repositories.newProject")}
-          </span>
-        }
+        context="KanbanGit"
+        title={t("repositories.newProject")}
         onClose={() => {
           if (!loading) setOpen(false);
         }}

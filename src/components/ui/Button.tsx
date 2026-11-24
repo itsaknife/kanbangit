@@ -1,14 +1,17 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/utils";
 import { Spinner } from "./Spinner";
+import { Tooltip } from "./Tooltip";
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "danger-outline" | "ghost";
 type Size = "sm" | "md" | "icon";
 
 const variantClasses: Record<Variant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
   secondary: "border bg-background text-foreground hover:bg-accent hover:text-accent-foreground",
   danger: "bg-destructive text-white hover:bg-destructive/90",
+  "danger-outline":
+    "border border-destructive/40 bg-transparent text-destructive hover:border-destructive/60 hover:bg-destructive/10",
   ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
 };
 
@@ -45,9 +48,10 @@ export function Button({
   className,
   children,
   type = "button",
+  title,
   ...props
 }: ButtonProps) {
-  return (
+  const button = (
     <button
       type={type}
       disabled={disabled || loading}
@@ -58,4 +62,5 @@ export function Button({
       {children}
     </button>
   );
+  return title ? <Tooltip content={title}>{button}</Tooltip> : button;
 }

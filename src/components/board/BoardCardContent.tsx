@@ -1,4 +1,5 @@
 "use client";
+import { Tooltip } from "@/components/ui/Tooltip";
 
 import Link from "next/link";
 import { ROUTES } from "@/constants";
@@ -22,13 +23,14 @@ export function BoardCardContent({ issue, repoId }: BoardCardContentProps) {
           </span>
           <AssigneeAvatars assignees={issue.assignees} />
         </div>
-        <Link
-          href={ROUTES.issueDetail(repoId, issue.id)}
-          title={issue.title}
-          className="line-clamp-2 break-words text-left text-sm font-medium leading-5 hover:text-primary hover:underline"
-        >
-          {issue.title}
-        </Link>
+        <Tooltip content={issue.title}>
+          <Link
+            href={ROUTES.issueDetail(repoId, issue.id)}
+            className="line-clamp-2 break-words text-left text-sm font-medium leading-5 hover:text-primary hover:underline"
+          >
+            {issue.title}
+          </Link>
+        </Tooltip>
         <div className="mt-auto">
           <IssueTracker repoId={repoId} trackerId={issue.trackerId} />
         </div>

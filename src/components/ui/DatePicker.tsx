@@ -4,6 +4,7 @@ import { useTranslation } from "@/providers/LanguageProvider";
 import { useId, useState } from "react";
 import { CalendarDays, Clock3 } from "lucide-react";
 import { Calendar } from "./Calendar";
+import { Tooltip } from "./Tooltip";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
@@ -62,73 +63,82 @@ function CalendarPicker({
         {t(label)}
       </label>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            id={controlId}
-            type="button"
-            disabled={disabled}
-            aria-label={required ? t(label) + t("common.required") : t(label)}
-            title={display || t(label)}
-            className={cn(
-              appearance === "pill"
-                ? "inline-flex h-8 max-w-[15rem] items-center gap-2 rounded-full border bg-muted/30 px-3 text-xs outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                : appearance === "subtle"
-                  ? "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border-0 bg-transparent px-2 text-left text-sm outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                  : fieldClassName +
-                    " min-w-0 items-center justify-between gap-2 text-left font-normal",
-              !value && "text-muted-foreground",
-            )}
-          >
-            {appearance === "pill" && (
-              <CalendarDays
-                aria-hidden="true"
-                className="size-3.5 shrink-0 text-muted-foreground"
-              />
-            )}
-            <span className="truncate">
-              {appearance === "pill"
-                ? display
-                  ? t(placeholder || label) + " · " + display
-                  : t(placeholder || label)
-                : display ||
-                  (placeholder ? t(placeholder) : "") ||
-                  (withTime ? t("common.selectDateAndTime") : t("common.selectDate"))}
-            </span>
-            {appearance !== "pill" && (
-              <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-            )}
-          </button>
-        </PopoverTrigger>
+        <Tooltip content={display || t(label)}>
+          <PopoverTrigger asChild>
+            <button
+              id={controlId}
+              type="button"
+              disabled={disabled}
+              aria-label={required ? t(label) + t("common.required") : t(label)}
+              className={cn(
+                appearance === "pill"
+                  ? "inline-flex h-8 max-w-[15rem] items-center gap-2 rounded-full border bg-muted/30 px-3 text-xs outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                  : appearance === "subtle"
+                    ? "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border-0 bg-transparent px-2 text-left text-sm outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                    : fieldClassName +
+                      " min-w-0 items-center justify-between gap-2 text-left font-normal",
+                !value && "text-muted-foreground",
+              )}
+            >
+              {appearance === "pill" && (
+                <CalendarDays
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                />
+              )}
+              <span className="truncate">
+                {appearance === "pill"
+                  ? display
+                    ? t(placeholder || label) + " · " + display
+                    : t(placeholder || label)
+                  : display ||
+                    (placeholder ? t(placeholder) : "") ||
+                    (withTime ? t("common.selectDateAndTime") : t("common.selectDate"))}
+              </span>
+              {appearance !== "pill" && (
+                <CalendarDays
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+              )}
+            </button>
+          </PopoverTrigger>
+        </Tooltip>
         <PopoverContent
+          padding="none"
           align="start"
           sideOffset={6}
-          className="w-auto max-w-[calc(100vw-2rem)] p-0"
+          collisionPadding={12}
+          avoidCollisions
+          className="flex max-h-[var(--radix-popover-content-available-height)] w-auto max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0"
           aria-label={t(label)}
         >
-          <Calendar
-            mode="single"
-            selected={selected}
-            defaultMonth={selected ?? maximum ?? minimum}
-            autoFocus
-            disabled={[
-              ...(minimum ? [{ before: minimum }] : []),
-              ...(maximum ? [{ after: maximum }] : []),
-            ]}
-            onSelect={(date) => {
-              if (!date) return;
-              onChange(replaceCalendarDay(value, date, withTime));
-              if (!withTime) setOpen(false);
-            }}
-          />
+          <div className="min-h-0 overflow-y-auto overscroll-contain">
+            <Calendar
+              mode="single"
+              selected={selected}
+              defaultMonth={selected ?? maximum ?? minimum}
+              autoFocus
+              disabled={[
+                ...(minimum ? [{ before: minimum }] : []),
+                ...(maximum ? [{ after: maximum }] : []),
+              ]}
+              onSelect={(date) => {
+                if (!date) return;
+                onChange(replaceCalendarDay(value, date, withTime));
+                if (!withTime) setOpen(false);
+              }}
+            />
+          </div>
           {withTime && (
-            <div className="space-y-2 border-t px-3 py-3">
+            <div className="shrink-0 space-y-2 border-t px-3 py-3">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Clock3 className="size-3.5" />
                 {t("common.vietnamTimeUTC7")}
               </div>
               <Input
                 id={controlId + "-time"}
-                aria-label={t("common.time2") + label.toLowerCase()}
+                aria-label={t("common.time2") + " · " + t(label)}
                 type="time"
                 className="[color-scheme:light] dark:[color-scheme:dark]"
                 step={
@@ -146,7 +156,7 @@ function CalendarPicker({
               />
             </div>
           )}
-          <div className="flex items-center justify-between gap-2 border-t px-3 py-2">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-2">
             {!required ? (
               <Button
                 size="sm"

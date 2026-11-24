@@ -1,4 +1,5 @@
 "use client";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
@@ -21,14 +22,15 @@ export function Header() {
     <header className="border-b bg-card/95 backdrop-blur">
       <div className="flex h-11 w-full items-center justify-between gap-2 px-3 lg:px-2">
         <div className="flex min-w-0 items-center gap-1">
-          <Link
-            href={ROUTES.repositories}
-            aria-label={t("common.kanbangitHome")}
-            title={t("common.kanbangitHome")}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-emerald-500 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <PanelsTopLeft className="h-5 w-5" aria-hidden />
-          </Link>
+          <Tooltip content={t("common.kanbangitHome")}>
+            <Link
+              href={ROUTES.repositories}
+              aria-label={t("common.kanbangitHome")}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-emerald-500 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <PanelsTopLeft className="h-5 w-5" aria-hidden />
+            </Link>
+          </Tooltip>
           <RepositorySwitcher />
         </div>
 

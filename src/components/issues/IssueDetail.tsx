@@ -4,7 +4,7 @@ import { useTranslation } from "@/providers/LanguageProvider";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import {
   buttonClassName,
   Button,
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import { useIssuesStore } from "@/stores/issues.store";
 import { BOARD_COLUMNS, ROUTES } from "@/constants";
+import { STATUS_STYLES } from "@/constants/issues";
 import { useIssue, useIssueId, useRepoId, useRepository } from "@/hooks";
 import { getErrorMessage } from "@/utils";
 import { IssueHierarchy } from "./IssueHierarchy";
@@ -27,6 +28,12 @@ import { IssueSync } from "@/components/sync/IssueSync";
 const STATUS_OPTIONS = BOARD_COLUMNS.map((column) => ({
   value: column.status,
   label: column.title,
+  icon: (
+    <span
+      aria-hidden="true"
+      className={`block size-2 shrink-0 rounded-full ${STATUS_STYLES[column.status].dot}`}
+    />
+  ),
 }));
 
 export function IssueDetail() {
@@ -54,14 +61,15 @@ export function IssueDetail() {
   if (!issue) return <EmptyState title={t("issues.issueNotFound")} />;
 
   return (
-    <section className="flex min-h-[calc(100vh-14rem)] w-full flex-col gap-6">
+    <section className="flex min-h-[calc(100dvh-6rem)] w-full flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href={ROUTES.issues(repoId)}
-            className="text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
-            {t("issues.issueList")}
+            <ArrowLeft aria-hidden className="size-3.5" />
+            {t("common.back")}
           </Link>
           <span aria-hidden="true" className="h-4 w-px bg-border" />
           <h1 className="text-sm font-medium">
@@ -211,6 +219,7 @@ export function IssueDetail() {
         key={`time-${issue.id}`}
         repoId={repoId}
         issueId={issue.id}
+        issueTitle={issue.title}
         version={`${issue.updatedAt}-${issue.combinedEstimateMinutes}`}
       />
       <IssueComments key={`comments-${issue.id}`} repoId={repoId} issueId={issue.id} />

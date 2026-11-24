@@ -16,6 +16,7 @@ interface TrackersStore {
   fetch: (repoId: string, force?: boolean) => Promise<void>;
   save: (repoId: string, input: TrackerInput, id?: string) => Promise<void>;
   setActive: (repoId: string, id: string, active: boolean) => Promise<void>;
+  remove: (repoId: string, id: string) => Promise<void>;
 }
 const empty = (): State => ({
   items: [],
@@ -83,6 +84,40 @@ export const useTrackersStore = create<TrackersStore>((set, get) => ({
     }));
     try {
       await trackerService.setActive(repoId, id, active);
+      await get().fetch(repoId, true);
+    } catch (error) {
+      set((s) => ({
+        byRepository: {
+          ...s.byRepository,
+          [repoId]: { ...s.byRepository[repoId], actionError: getErrorMessage(error) },
+        },
+      }));
+      throw error;
+    } finally {
+      set((s) => ({
+        byRepository: { ...s.byRepository, [repoId]: { ...s.byRepository[repoId], busy: false } },
+      }));
+    }
+  },
+  remove: async (repoId, id) => {
+    if (get().byRepository[repoId]?.busy) return;
+    set((s) => ({
+      byRepository: {
+        ...s.byRepository,
+        [repoId]: { ...empty(), ...s.byRepository[repoId], busy: true, actionError: null },
+      },
+    }));
+    try {
+      await trackerService.remove(repoId, id);
+      set((s) => ({
+        byRepository: {
+          ...s.byRepository,
+          [repoId]: {
+            ...s.byRepository[repoId],
+            items: s.byRepository[repoId].items.filter((item) => item.id !== id),
+          },
+        },
+      }));
       await get().fetch(repoId, true);
     } catch (error) {
       set((s) => ({

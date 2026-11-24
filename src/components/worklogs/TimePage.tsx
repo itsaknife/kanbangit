@@ -178,6 +178,7 @@ export function TimePage() {
         <Modal
           open
           title={t("worklogs.editWorklog")}
+          context={editing.issue.title}
           onClose={() => {
             if (!busy) setEditing(null);
           }}

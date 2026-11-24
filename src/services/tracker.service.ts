@@ -8,4 +8,6 @@ export const trackerService = {
     http.patch<Tracker>(`/projects/${repoId}/trackers/${id}`, input),
   setActive: (repoId: string, id: string, isActive: boolean) =>
     http.patch<Tracker>(`/projects/${repoId}/trackers/${id}/active`, { isActive }),
+  remove: (repoId: string, id: string) =>
+    http.delete<{ id: string }>(`/projects/${repoId}/trackers/${id}`),
 };

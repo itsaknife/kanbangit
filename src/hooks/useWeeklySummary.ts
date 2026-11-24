@@ -1,39 +1,20 @@
 "use client";
-
-import { useState } from "react";
-import { aiService, ApiError } from "@/services";
-import type { WeeklySummary } from "@/types";
-import { getErrorMessage } from "@/utils";
-import { useAsync } from "./useAsync";
-
-async function fetchLatestSummary(repoId: string): Promise<WeeklySummary | null> {
-  try {
-    return await aiService.getLatestSummary(repoId);
-  } catch (error) {
-    // 404 nghĩa là chưa có báo cáo nào, không phải lỗi
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
-
-/** Báo cáo tiến độ tuần do AI viết: xem báo cáo gần nhất và yêu cầu tạo báo cáo mới. */
+import { useEffect } from "react";
+import { useAiStore } from "@/stores/ai.store";
+import type { SummaryRange } from "@/types/ai.types";
 export function useWeeklySummary(repoId: string) {
-  const { data, loading, error, setData } = useAsync(() => fetchLatestSummary(repoId), [repoId]);
-  const [generating, setGenerating] = useState(false);
-  const [generateError, setGenerateError] = useState<string | null>(null);
-
-  const generate = async () => {
-    setGenerating(true);
-    setGenerateError(null);
-    try {
-      const summary = await aiService.generateSummary(repoId);
-      setData(() => summary);
-    } catch (err) {
-      setGenerateError(getErrorMessage(err));
-    } finally {
-      setGenerating(false);
-    }
+  const entry = useAiStore((s) => s.byProject[repoId]);
+  const load = useAiStore((s) => s.load),
+    generate = useAiStore((s) => s.generate);
+  useEffect(() => {
+    void load(repoId);
+  }, [load, repoId]);
+  return {
+    summary: entry?.summary ?? null,
+    loading: entry?.loading ?? true,
+    error: entry?.error,
+    generating: entry?.generating ?? false,
+    generateError: entry?.generateError,
+    generate: (range?: SummaryRange) => generate(repoId, range),
   };
-
-  return { summary: data ?? null, loading, error, generating, generateError, generate };
 }

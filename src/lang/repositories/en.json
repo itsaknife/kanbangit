@@ -79,5 +79,7 @@
   "usedPrefixesRemainReservedForThisTracker": "Used prefixes remain reserved for this tracker; existing issue codes stay unchanged.",
   "color": "Color",
   "order2": "Order",
-  "saveTracker": "Save tracker"
+  "saveTracker": "Save tracker",
+  "deleteTracker": "Delete tracker",
+  "deleteTrackerConfirm": "Delete tracker {name}? Only unused trackers can be deleted. Disable a tracker that has issued an issue code or is linked to an issue. This action cannot be undone."
 }

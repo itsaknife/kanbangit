@@ -141,7 +141,6 @@ export function CommentComposer({
               role="combobox"
               aria-autocomplete="list"
               aria-label={t("comments.commentContent")}
-              aria-describedby={editorId + "-help"}
               aria-controls={editorId + "-mentions"}
               aria-expanded={!!query}
               aria-activedescendant={
@@ -221,10 +220,7 @@ export function CommentComposer({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p id={editorId + "-help"} className="text-xs text-muted-foreground">
-          {t("comments.markdownSupportedStoredOnlyInKanbanGit")}
-        </p>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex gap-2">
           {onCancel && (
             <Button variant="secondary" size="sm" disabled={busy} onClick={onCancel}>

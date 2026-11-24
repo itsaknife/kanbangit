@@ -5,16 +5,18 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/utils";
+import { FormHeader } from "./FormHeader";
 
 interface ModalProps {
   open: boolean;
   title: ReactNode;
+  context?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   size?: "sm" | "lg";
 }
 
-export function Modal({ open, title, onClose, children, size = "lg" }: ModalProps) {
+export function Modal({ open, title, context, onClose, children, size = "lg" }: ModalProps) {
   const t = useTranslation();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
@@ -35,8 +37,14 @@ export function Modal({ open, title, onClose, children, size = "lg" }: ModalProp
           >
             <X className="h-4 w-4" />
           </DialogPrimitive.Close>
-          <DialogPrimitive.Title className="border-b px-5 py-3 text-base font-semibold">
-            {typeof title === "string" ? t(title) : title}
+          <DialogPrimitive.Title className="min-w-0 border-b px-5 py-3 pr-14 text-base font-semibold">
+            {context ? (
+              <FormHeader context={context} title={typeof title === "string" ? t(title) : title} />
+            ) : typeof title === "string" ? (
+              t(title)
+            ) : (
+              title
+            )}
           </DialogPrimitive.Title>
           <div className="min-w-0 px-5 py-5 sm:px-6">{children}</div>
         </DialogPrimitive.Content>

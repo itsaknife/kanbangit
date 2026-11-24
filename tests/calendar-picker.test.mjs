@@ -104,6 +104,7 @@ function pickerHarness({ withTime = false, ...props } = {}) {
     "./Calendar": { Calendar },
     "./Button": { Button },
     "./Input": { Input },
+    "./Tooltip": { Tooltip: "Tooltip" },
     "./Popover": { Popover: () => null, PopoverContent: () => null, PopoverTrigger: () => null },
     "@/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
   });
@@ -165,4 +166,26 @@ test("calendar applies issue date limits and worklog future-day limits", () => {
   const bounds = picker.nodes.find((n) => n.type === picker.Calendar).props.disabled;
   assert.equal(calendar.calendarDateValue(bounds[0].before), "2026-11-01");
   assert.equal(calendar.calendarDateValue(bounds[1].after), "2026-11-15");
+});
+
+test("datetime popup keeps the time control outside the scrollable calendar within viewport limits", () => {
+  const picker = pickerHarness({ withTime: true, value: "2026-11-15T10:30", required: true });
+  const popup = picker.nodes.find((n) => n.props?.collisionPadding === 12);
+  assert.equal(popup.props.avoidCollisions, true);
+  assert.equal(popup.props.padding, "none");
+  assert.match(popup.props.className, /--radix-popover-content-available-height/);
+  const scrollable = picker.nodes.find(
+    (n) => n.type === "div" && n.props.className?.includes("overflow-y-auto"),
+  );
+  assert.ok(scrollable);
+  const childTypes = (node) =>
+    Array.isArray(node)
+      ? node.flatMap(childTypes)
+      : node?.props
+        ? [node.type, ...childTypes(node.props.children)]
+        : [];
+  assert.equal(childTypes(scrollable).includes(picker.Calendar), true);
+  assert.equal(childTypes(scrollable).includes(picker.Input), false);
+  const time = picker.nodes.find((n) => n.type === picker.Input && n.props.type === "time");
+  assert.equal(time.props.value, "10:30");
 });

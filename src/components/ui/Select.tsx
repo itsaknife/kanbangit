@@ -5,6 +5,7 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "@/utils";
 import { fieldLayoutClassName, type LabelLayout } from "./fieldStyles";
+import { Tooltip } from "./Tooltip";
 export interface SelectOption {
   value: string;
   label: string;
@@ -70,34 +71,37 @@ export function Select({
         disabled={disabled}
       >
         {name && <input type="hidden" name={name} value={currentValue} disabled={disabled} />}
-        <SelectPrimitive.Trigger
-          id={selectId}
-          className={cn(
-            "flex min-w-0 max-w-full items-center justify-between text-left outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-ring disabled:cursor-not-allowed disabled:opacity-50",
-            appearance === "pill"
-              ? "h-8 max-w-[15rem] gap-2 rounded-full border border-input bg-muted/30 px-3 text-xs"
-              : appearance === "subtle"
-                ? "h-9 w-full gap-2 rounded-md border-0 bg-transparent px-2 text-sm"
-                : "h-10 w-full gap-3 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm",
-            className,
-          )}
-          aria-label={props["aria-label"]}
-          title={selectedOption?.label ? t(selectedOption.label) : label ? t(label) : undefined}
+        <Tooltip
+          content={selectedOption?.label ? t(selectedOption.label) : label ? t(label) : undefined}
         >
-          <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-            <SelectPrimitive.Value className="flex min-w-0 flex-1" placeholder={t(placeholder)}>
-              {selectedOption && (
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  {selectedOption.icon && <span className="shrink-0">{selectedOption.icon}</span>}
-                  <span className="truncate">{t(selectedOption.label)}</span>
-                </span>
-              )}
-            </SelectPrimitive.Value>
-          </span>
-          <SelectPrimitive.Icon className="shrink-0">
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-          </SelectPrimitive.Icon>
-        </SelectPrimitive.Trigger>
+          <SelectPrimitive.Trigger
+            id={selectId}
+            className={cn(
+              "flex min-w-0 max-w-full items-center justify-between text-left outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-ring disabled:cursor-not-allowed disabled:opacity-50",
+              appearance === "pill"
+                ? "h-8 max-w-[15rem] gap-2 rounded-full border border-input bg-muted/30 px-3 text-xs"
+                : appearance === "subtle"
+                  ? "h-9 w-full gap-2 rounded-md border-0 bg-transparent px-2 text-sm"
+                  : "h-10 w-full gap-3 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm",
+              className,
+            )}
+            aria-label={props["aria-label"]}
+          >
+            <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+              <SelectPrimitive.Value className="flex min-w-0 flex-1" placeholder={t(placeholder)}>
+                {selectedOption && (
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    {selectedOption.icon && <span className="shrink-0">{selectedOption.icon}</span>}
+                    <span className="truncate">{t(selectedOption.label)}</span>
+                  </span>
+                )}
+              </SelectPrimitive.Value>
+            </span>
+            <SelectPrimitive.Icon className="shrink-0">
+              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+            </SelectPrimitive.Icon>
+          </SelectPrimitive.Trigger>
+        </Tooltip>
         <SelectPrimitive.Portal>
           <SelectPrimitive.Content
             position="popper"

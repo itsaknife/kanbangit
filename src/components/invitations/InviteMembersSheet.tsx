@@ -10,10 +10,12 @@ import { AddProjectMember } from "./AddProjectMember";
 
 export function InviteMembersSheet({
   projectId,
+  projectName,
   open,
   onClose,
 }: {
   projectId: string;
+  projectName?: string;
   open: boolean;
   onClose: () => void;
 }) {
@@ -43,6 +45,7 @@ export function InviteMembersSheet({
         if (!busy) onClose();
       }}
       title={t("common.addMember")}
+      context={projectName ?? "KanbanGit"}
       description={t("invitations.inviteByEmailOrAddAnExisting")}
     >
       <div className="space-y-6">

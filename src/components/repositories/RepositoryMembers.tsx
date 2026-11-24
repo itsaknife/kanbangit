@@ -362,6 +362,7 @@ export function RepositoryMembers() {
         <InviteMembersSheet
           key={id}
           projectId={id}
+          projectName={repository?.displayName ?? repository?.fullName}
           open={inviteOpen}
           onClose={() => setInviteOpen(false)}
         />
@@ -370,6 +371,7 @@ export function RepositoryMembers() {
         <GithubInviteSheet
           key={id}
           projectId={id}
+          projectName={repository?.displayName ?? repository?.fullName}
           open={inviteOpen}
           onClose={() => setInviteOpen(false)}
         />

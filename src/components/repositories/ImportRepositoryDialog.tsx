@@ -58,6 +58,7 @@ export function ImportRepositoryDialog({
       <Modal
         open={open}
         title={t("repositories.importAPersonalGitHubRepository")}
+        context="KanbanGit"
         onClose={() => {
           if (!pending) setOpen(false);
         }}
