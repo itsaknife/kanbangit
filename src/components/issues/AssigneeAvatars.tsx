@@ -1,4 +1,5 @@
 "use client";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { useTranslation } from "@/providers/LanguageProvider";
 import { Avatar } from "@/components/ui";
 import type { UserSummary } from "@/types";
@@ -12,14 +13,16 @@ export function AssigneeAvatars({ assignees }: { assignees: UserSummary[] }) {
   return (
     <div className="flex -space-x-1.5">
       {assignees.map((assignee) => (
-        <span key={assignee.login} title={assignee.login}>
-          <Avatar
-            src={assignee.avatarUrl}
-            alt={assignee.login}
-            size={22}
-            className="ring-2 ring-white dark:ring-zinc-900"
-          />
-        </span>
+        <Tooltip key={assignee.login} content={assignee.login}>
+          <span>
+            <Avatar
+              src={assignee.avatarUrl}
+              alt={assignee.login}
+              size={22}
+              className="ring-2 ring-white dark:ring-zinc-900"
+            />
+          </span>
+        </Tooltip>
       ))}
     </div>
   );

@@ -14,13 +14,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui";
-import { CircleDashed, Clock3, GitBranch, UserRound } from "lucide-react";
+import { Clock3, GitBranch, UserRound } from "lucide-react";
 import { TrackerIcon } from "@/components/repositories/TrackerIcon";
 import { useAssignees, useDuplicateCheck, useRepoId } from "@/hooks";
 import type { CreateIssuePayload, UserSummary } from "@/types";
 import { getErrorMessage } from "@/utils";
 import { DuplicateWarning } from "./DuplicateWarning";
 import { BOARD_COLUMNS } from "@/constants";
+import { STATUS_STYLES } from "@/constants/issues";
 import { useIssuesStore } from "@/stores/issues.store";
 import type { IssueStatus } from "@/types";
 interface IssueFormValues {
@@ -75,6 +76,15 @@ export function IssueForm({
   const { assignees, loading: assigneesLoading, error: assigneesError } = useAssignees(repoId);
   const teams = useTeamsStore((s) => s.byProject[repoId]);
   const loadTeams = useTeamsStore((s) => s.load);
+  const [automaticTeam, setAutomaticTeam] = useState(!initialValues?.teamId);
+  const teamId =
+    !issueId && automaticTeam
+      ? teams?.data.find((team) =>
+          team.members.some((member) => member.repositoryMemberId === values.assigneeId),
+        )?.id || ""
+      : values.teamId;
+  const waitingForTeam =
+    !issueId && automaticTeam && !!values.assigneeId && (!teams?.loaded || teams.loading);
   useEffect(() => {
     void loadTeams(repoId);
   }, [repoId, loadTeams]);
@@ -106,9 +116,7 @@ export function IssueForm({
   const buildPayload = (): CreateIssuePayload => ({
     trackerId,
     // Keep the historical team when only unrelated fields are edited.
-    ...(values.teamId !== (initialValues?.teamId ?? "") || !issueId
-      ? { teamId: values.teamId || null }
-      : {}),
+    ...(teamId !== (initialValues?.teamId ?? "") || !issueId ? { teamId: teamId || null } : {}),
     title: values.title.trim(),
     body: initialValues ? values.body.trim() : values.body.trim() || undefined,
     assigneeId: values.assigneeId || null,
@@ -132,6 +140,7 @@ export function IssueForm({
   };
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (waitingForTeam) return;
     if (!values.title.trim()) {
       setError("issues.pleaseEnterATitle");
       return;
@@ -160,7 +169,7 @@ export function IssueForm({
     }
     await submit();
   };
-  const duplicates = result?.isDuplicate ? result.candidates : [];
+  const duplicates = checkDuplicate && result?.isDuplicate ? result.candidates : [];
   const assigneeOptions = [
     {
       value: "",
@@ -245,27 +254,6 @@ export function IssueForm({
             }
           >
             {properties}
-            <Select
-              label="Team"
-              labelLayout={controlLabelLayout}
-              appearance={controlAppearance}
-              value={values.teamId}
-              disabled={teams?.loading || !!teams?.error}
-              options={[
-                { value: "", label: t("issues.noTeam") },
-                ...(teams?.data ?? []).map((t) => ({ value: t.id, label: t.name })),
-                ...(values.teamId && !teams?.data.some((t) => t.id === values.teamId)
-                  ? [
-                      {
-                        value: values.teamId,
-                        label: t("issues.currentTeamUnavailable"),
-                        disabled: true,
-                      },
-                    ]
-                  : []),
-              ]}
-              onChange={(value) => updateValue("teamId", value)}
-            />
             {!properties && (
               <Select
                 label={t("common.status")}
@@ -275,9 +263,12 @@ export function IssueForm({
                 options={BOARD_COLUMNS.map((column) => ({
                   value: column.status,
                   label: column.title,
-                  icon: dialog ? (
-                    <CircleDashed className="size-3.5 text-muted-foreground" />
-                  ) : undefined,
+                  icon: (
+                    <span
+                      aria-hidden="true"
+                      className={`block size-2 shrink-0 rounded-full ${STATUS_STYLES[column.status].dot}`}
+                    />
+                  ),
                 }))}
                 onChange={(value) => {
                   const status = BOARD_COLUMNS.find((column) => column.status === value)?.status;
@@ -314,9 +305,31 @@ export function IssueForm({
               aria-label={t("issues.assignee")}
               options={assigneeOptions}
               value={values.assigneeId}
-              onChange={(value) => setValues((current) => ({ ...current, assigneeId: value }))}
+              onChange={(value) => {
+                setValues((current) => ({ ...current, assigneeId: value }));
+                if (!issueId) setAutomaticTeam(true);
+                reset();
+              }}
               disabled={assigneesLoading}
               placeholder={assigneesLoading ? t("issues.loadingMembers") : t("issues.unassigned2")}
+            />
+            <Select
+              label="Team"
+              labelLayout={controlLabelLayout}
+              appearance={controlAppearance}
+              value={teamId}
+              disabled={teams?.loading || !!teams?.error}
+              options={[
+                { value: "", label: t("issues.noTeam") },
+                ...(teams?.data ?? []).map((team) => ({ value: team.id, label: team.name })),
+                ...(teamId && !teams?.data.some((team) => team.id === teamId)
+                  ? [{ value: teamId, label: t("issues.currentTeamUnavailable"), disabled: true }]
+                  : []),
+              ]}
+              onChange={(value) => {
+                setAutomaticTeam(false);
+                updateValue("teamId", value);
+              }}
             />
             <Select
               label={t("common.parentIssue2")}
@@ -499,7 +512,11 @@ export function IssueForm({
         </Button>
         <Button
           type="submit"
-          disabled={!trackerId || !trackerOptions.some((tracker) => tracker.id === trackerId)}
+          disabled={
+            waitingForTeam ||
+            !trackerId ||
+            !trackerOptions.some((tracker) => tracker.id === trackerId)
+          }
           loading={checking || submitting}
         >
           {checking ? t("issues.checkingForDuplicates") : submitLabel}

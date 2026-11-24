@@ -72,92 +72,98 @@ export function DateRangePicker({ startDate, endDate, onChange }: DateRangePicke
           {startDate && endDate ? `${format(startDate)} – ${format(endDate)}` : t("common.dueDate")}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[21rem] p-3">
-        <div className="mb-3 flex items-center justify-between border-b pb-3">
-          <span className="text-sm font-semibold">{t("common.dateRange")}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              const today = new Date();
-              const value = toValue(today);
-              setDraftStart(value);
-              setDraftEnd(value);
-              onChange({ startDate: value, endDate: value });
-            }}
-          >
-            {t("common.today")}
-          </Button>
-        </div>
-        <div className="flex items-center justify-between pb-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0"
-            onClick={() => shift(-1)}
-            aria-label={t("common.previousMonth")}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="text-sm font-semibold">
-            {new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-GB", {
-              month: "long",
-              year: "numeric",
-            }).format(cursor)}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0"
-            onClick={() => shift(1)}
-            aria-label={t("common.nextMonth")}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-          {[
-            "common.monShort",
-            "common.tueShort",
-            "common.wedShort",
-            "common.thuShort",
-            "common.friShort",
-            "common.satShort",
-            "common.sunShort",
-          ].map((day) => (
-            <span key={day} className="py-1">
-              {t(day)}
+      <PopoverContent
+        padding="none"
+        collisionPadding={8}
+        className="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto"
+      >
+        <div className="w-72 max-w-[calc(100vw-2rem)] p-2.5">
+          <div className="mb-3 flex items-center justify-between border-b pb-3">
+            <span className="text-sm font-semibold">{t("common.dateRange")}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const today = new Date();
+                const value = toValue(today);
+                setDraftStart(value);
+                setDraftEnd(value);
+                onChange({ startDate: value, endDate: value });
+              }}
+            >
+              {t("common.today")}
+            </Button>
+          </div>
+          <div className="flex items-center justify-between pb-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => shift(-1)}
+              aria-label={t("common.previousMonth")}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm font-semibold">
+              {new Intl.DateTimeFormat(language === "vi" ? "vi-VN" : "en-GB", {
+                month: "long",
+                year: "numeric",
+              }).format(cursor)}
             </span>
-          ))}
-          {days.map((day, index) =>
-            day ? (
-              <button
-                key={day.toISOString()}
-                type="button"
-                onClick={() => choose(toValue(day))}
-                className={cn(
-                  "h-9 rounded-md text-sm hover:bg-accent",
-                  (toValue(day) === draftStart || toValue(day) === draftEnd) &&
-                    "bg-primary text-primary-foreground",
-                  draftStart &&
-                    draftEnd &&
-                    toValue(day) > draftStart &&
-                    toValue(day) < draftEnd &&
-                    "bg-accent",
-                )}
-              >
-                {day.getDate()}
-              </button>
-            ) : (
-              <span key={`empty-${index}`} />
-            ),
-          )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => shift(1)}
+              aria-label={t("common.nextMonth")}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
+            {[
+              "common.monShort",
+              "common.tueShort",
+              "common.wedShort",
+              "common.thuShort",
+              "common.friShort",
+              "common.satShort",
+              "common.sunShort",
+            ].map((day) => (
+              <span key={day} className="py-1">
+                {t(day)}
+              </span>
+            ))}
+            {days.map((day, index) =>
+              day ? (
+                <button
+                  key={day.toISOString()}
+                  type="button"
+                  onClick={() => choose(toValue(day))}
+                  className={cn(
+                    "h-9 rounded-md text-sm hover:bg-accent",
+                    (toValue(day) === draftStart || toValue(day) === draftEnd) &&
+                      "bg-primary text-primary-foreground",
+                    draftStart &&
+                      draftEnd &&
+                      toValue(day) > draftStart &&
+                      toValue(day) < draftEnd &&
+                      "bg-accent",
+                  )}
+                >
+                  {day.getDate()}
+                </button>
+              ) : (
+                <span key={`empty-${index}`} />
+              ),
+            )}
+          </div>
+          <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
+            {draftEnd
+              ? `${format(draftStart)} – ${format(draftEnd)}`
+              : t("dashboard.selectStartAndEndDates")}
+          </p>
         </div>
-        <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
-          {draftEnd
-            ? `${format(draftStart)} – ${format(draftEnd)}`
-            : t("dashboard.selectStartAndEndDates")}
-        </p>
       </PopoverContent>
     </Popover>
   );

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, TriangleAlert } from "lucide-react";
-import { Button, Input, Modal, ErrorMessage, Spinner } from "@/components/ui";
+import { Button, Input, Modal, ErrorMessage, Spinner, FormHeader } from "@/components/ui";
 import { useRepoId, useRepository } from "@/hooks";
 import { useRepositoriesStore } from "@/stores/repositories.store";
 import { getErrorMessage } from "@/utils";
@@ -33,7 +33,9 @@ export function ProjectSettings() {
   return (
     <section className="mx-auto w-full max-w-3xl space-y-10 py-6">
       <header>
-        <h1 className="text-lg font-semibold">{t("common.projectSettings")}</h1>
+        <h1 className="text-lg font-semibold">
+          <FormHeader context={currentName} title={t("common.projectSettings")} />
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("repositories.manageYourProjectSDisplayNameAnd")}
         </p>

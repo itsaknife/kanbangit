@@ -1,7 +1,13 @@
 {
   "noReportsYetSelectGenerateReportTo": "Chưa có báo cáo nào. Bấm \"Tạo báo cáo mới\" để AI tổng hợp tiến độ của nhóm.",
   "noReportsYetTheProjectOwnerCan": "Chưa có báo cáo nào. Owner của repository sẽ tạo báo cáo.",
-  "aiProgressReport": "Báo cáo tiến độ do AI viết",
+  "aiProgressReport": "Báo cáo tiến độ (Tạo bởi trợ lý AI)",
   "created": "· tạo lúc",
-  "generateReport": "Tạo báo cáo mới"
+  "generateReport": "Tạo báo cáo mới",
+  "reportPeriod": "Khoảng báo cáo",
+  "period_week": "Tuần này",
+  "period_lastWeek": "Tuần trước",
+  "period_month": "Tháng này",
+  "period_custom": "Tùy chỉnh",
+  "invalidPeriod": "Chọn khoảng ngày hợp lệ, tối đa 366 ngày; ngày bắt đầu không ở tương lai."
 }

@@ -102,6 +102,7 @@ test("delete opens confirmation, cancel keeps issue, and only confirmation delet
       useIssuesStore: (select) => select({ deleteIssue: async (...args) => calls.push(args) }),
     },
     "@/constants": { BOARD_COLUMNS: [], ROUTES: { issues: () => "/projects/repo/issues" } },
+    "@/constants/issues": { STATUS_STYLES: {} },
     "@/hooks": {
       useRepoId: () => "repo",
       useIssueId: () => "issue",

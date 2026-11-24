@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/hooks";
 import { ROUTES } from "@/constants";
-import { Select } from "@/components/ui";
+import { FormHeader, Select } from "@/components/ui";
 import { cn } from "@/utils";
 import { useLanguage } from "@/providers/LanguageProvider";
 import { ConnectedAccounts } from "./ConnectedAccounts";
@@ -62,7 +62,12 @@ export function AccountSettings() {
           </p>
         </div>
         <section id="profile" className="scroll-mt-6 space-y-4">
-          <h2 className="text-base font-semibold">{t("auth.profile")}</h2>
+          <h2 className="text-base font-semibold">
+            <FormHeader
+              context={user.displayName || user.name || user.login}
+              title={t("auth.profile")}
+            />
+          </h2>
           <ProfileSettings user={user} />
         </section>
         <ConnectedAccounts />

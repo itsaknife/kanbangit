@@ -152,6 +152,8 @@ export function TeamManagement() {
       <Modal
         open={!!editor && canManage}
         title={editor?.teamId ? t("teams.editTeam") : t("teams.createTeam")}
+        context={repository?.displayName ?? repository?.fullName ?? "KanbanGit"}
+        size="sm"
         onClose={() => {
           if (!state?.busy) setEditor(null);
         }}
@@ -206,6 +208,10 @@ export function TeamManagement() {
       <Modal
         open={!!membership && canManage}
         title={t("teams.members", { value0: membership?.team.name ?? "" })}
+        context={
+          membership?.team.name ?? repository?.displayName ?? repository?.fullName ?? "KanbanGit"
+        }
+        size="sm"
         onClose={() => {
           if (!state?.busy) setMembership(null);
         }}

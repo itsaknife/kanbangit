@@ -112,7 +112,7 @@ export function SyncQueue() {
                         <span
                           className={`whitespace-nowrap text-xs ${syncStatusClass(row.syncStatus)}`}
                         >
-                          {SYNC_LABELS[row.syncStatus]}
+                          {t(SYNC_LABELS[row.syncStatus])}
                         </span>
                         {row.nextRetryAt && (
                           <p className="mt-1 text-xs text-muted-foreground">

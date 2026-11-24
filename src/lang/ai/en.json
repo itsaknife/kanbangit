@@ -3,5 +3,11 @@
   "noReportsYetTheProjectOwnerCan": "No reports yet. The project Owner can generate a report.",
   "aiProgressReport": "AI progress report",
   "created": "· created",
-  "generateReport": "Generate report"
+  "generateReport": "Generate report",
+  "reportPeriod": "Report period",
+  "period_week": "This week",
+  "period_lastWeek": "Last week",
+  "period_month": "This month",
+  "period_custom": "Custom dates",
+  "invalidPeriod": "Select a valid range of up to 366 days, starting today or earlier."
 }

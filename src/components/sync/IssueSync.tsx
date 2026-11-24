@@ -42,7 +42,7 @@ export function IssueSync({
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className={`text-xs ${syncStatusClass(current)}`}>
           <Icon className="h-3.5 w-3.5" />
-          {SYNC_LABELS[current]}
+          {t(SYNC_LABELS[current])}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 space-y-4">
@@ -61,7 +61,7 @@ export function IssueSync({
             <dl className="space-y-3 text-xs">
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{t("common.status")}</dt>
-                <dd className={syncStatusClass(current)}>{SYNC_LABELS[current]}</dd>
+                <dd className={syncStatusClass(current)}>{t(SYNC_LABELS[current])}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{t("sync.lastSynced")}</dt>

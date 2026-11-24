@@ -79,5 +79,7 @@
   "usedPrefixesRemainReservedForThisTracker": "Prefix đã sử dụng được giữ cho Tracker này; không đổi mã Issue cũ.",
   "color": "Màu",
   "order2": "Thứ tự",
-  "saveTracker": "Lưu Tracker"
+  "saveTracker": "Lưu Tracker",
+  "deleteTracker": "Xóa Tracker",
+  "deleteTrackerConfirm": "Xóa Tracker {name}? Chỉ có thể xóa Tracker chưa sử dụng. Tracker đã cấp mã hoặc đang gắn với Issue cần được vô hiệu hóa. Thao tác này không thể hoàn tác."
 }

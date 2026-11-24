@@ -4,16 +4,19 @@ import { useTranslation } from "@/providers/LanguageProvider";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useRef, type ReactNode } from "react";
+import { FormHeader } from "./FormHeader";
 
 export function Sheet({
   open,
   title,
+  context,
   description,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  context?: ReactNode;
   description?: string;
   onClose: () => void;
   children: ReactNode;
@@ -43,7 +46,9 @@ export function Sheet({
           className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l bg-background shadow-xl focus:outline-none"
         >
           <header className="relative border-b px-6 py-5 pr-14">
-            <Dialog.Title className="text-base font-semibold">{t(title)}</Dialog.Title>
+            <Dialog.Title className="text-base font-semibold">
+              {context ? <FormHeader context={context} title={t(title)} /> : t(title)}
+            </Dialog.Title>
             {description && (
               <Dialog.Description className="mt-1 text-sm text-muted-foreground">
                 {t(description)}

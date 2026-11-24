@@ -14,7 +14,12 @@ export function IssueEditDialog({ issue, repoId, open, onClose }: IssueEditDialo
   const t = useTranslation();
   const { updateIssue } = useIssue(repoId, issue.id);
   return (
-    <Modal open={open} title={t("issues.editIssue", { value0: issue.issueCode })} onClose={onClose}>
+    <Modal
+      open={open}
+      context={issue.title}
+      title={t("issues.editIssue", { value0: issue.issueCode })}
+      onClose={onClose}
+    >
       <IssueForm
         initialAssignee={issue.assignees[0]}
         issueId={issue.id}

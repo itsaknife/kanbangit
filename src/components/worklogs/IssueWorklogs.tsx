@@ -1,4 +1,5 @@
 "use client";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { useTranslation, useLanguage } from "@/providers/LanguageProvider";
 import { useEffect, useState } from "react";
 import { Clock3, Plus, TriangleAlert } from "lucide-react";
@@ -14,10 +15,12 @@ import { useCollaborationRefresh } from "@/hooks/useCollaborationRefresh";
 export function IssueWorklogs({
   repoId,
   issueId,
+  issueTitle,
   version,
 }: {
   repoId: string;
   issueId: string;
+  issueTitle?: string;
   version: string;
 }) {
   const t = useTranslation();
@@ -70,21 +73,20 @@ export function IssueWorklogs({
             <dd className="font-medium">
               {t(formatEstimateDuration(summary.estimateMinutes, language))}
               {summary.combinedEstimateMinutes > (summary.estimateMinutes ?? 0) && (
-                <span
-                  className="ml-2 font-normal text-muted-foreground"
-                  title={t("worklogs.subIssueEstimates")}
-                >
-                  (+
-                  {t(
-                    formatEstimateDuration(
-                      summary.combinedEstimateMinutes - (summary.estimateMinutes ?? 0),
-                      language,
-                    ),
-                  )}{" "}
-                  sub issue)
-                  {" = "}
-                  {t(formatEstimateDuration(summary.combinedEstimateMinutes, language))}
-                </span>
+                <Tooltip content={t("worklogs.subIssueEstimates")}>
+                  <span className="ml-2 font-normal text-muted-foreground">
+                    (+
+                    {t(
+                      formatEstimateDuration(
+                        summary.combinedEstimateMinutes - (summary.estimateMinutes ?? 0),
+                        language,
+                      ),
+                    )}{" "}
+                    sub issue)
+                    {" = "}
+                    {t(formatEstimateDuration(summary.combinedEstimateMinutes, language))}
+                  </span>
+                </Tooltip>
               )}
             </dd>
           </div>
@@ -95,15 +97,15 @@ export function IssueWorklogs({
               {summary.directMinutes !== null &&
                 summary.combinedMinutes !== null &&
                 summary.combinedMinutes > summary.directMinutes && (
-                  <span
-                    className="ml-2 font-normal text-muted-foreground"
-                    title={t("worklogs.subIssueLoggedTime")}
-                  >
-                    (+{t(formatDuration(summary.combinedMinutes - summary.directMinutes, language))}{" "}
-                    sub issue)
-                    {" = "}
-                    {t(formatDuration(summary.combinedMinutes, language))}
-                  </span>
+                  <Tooltip content={t("worklogs.subIssueLoggedTime")}>
+                    <span className="ml-2 font-normal text-muted-foreground">
+                      (+
+                      {t(formatDuration(summary.combinedMinutes - summary.directMinutes, language))}{" "}
+                      sub issue)
+                      {" = "}
+                      {t(formatDuration(summary.combinedMinutes, language))}
+                    </span>
+                  </Tooltip>
                 )}
               {!summary.treeVisible && (
                 <span className="ml-2 font-normal text-muted-foreground">
@@ -150,6 +152,7 @@ export function IssueWorklogs({
         <Modal
           open
           title={editing === "new" ? t("worklogs.logTime") : t("worklogs.editWorklog")}
+          context={issueTitle ?? (editing !== "new" ? editing.issue.title : "KanbanGit")}
           onClose={() => {
             if (!busy) setEditing(null);
           }}

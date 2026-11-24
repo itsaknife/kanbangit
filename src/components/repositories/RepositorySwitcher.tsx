@@ -1,4 +1,5 @@
 "use client";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { useTranslation } from "@/providers/LanguageProvider";
 
 import Link from "next/link";
@@ -115,18 +116,18 @@ export function RepositorySwitcher() {
               </p>
             )}
             {items.map((repo) => (
-              <Link
-                key={repo.id}
-                href={ROUTES.board(repo.id)}
-                onClick={() => setOpen(false)}
-                aria-current={repo.id === repoId ? "page" : undefined}
-                title={repo.displayName ?? repo.fullName}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <FolderGit2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{repo.displayName ?? repo.fullName}</span>
-                {repo.id === repoId && <Check className="ml-auto h-4 w-4 shrink-0" />}
-              </Link>
+              <Tooltip key={repo.id} content={repo.displayName ?? repo.fullName}>
+                <Link
+                  href={ROUTES.board(repo.id)}
+                  onClick={() => setOpen(false)}
+                  aria-current={repo.id === repoId ? "page" : undefined}
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <FolderGit2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{repo.displayName ?? repo.fullName}</span>
+                  {repo.id === repoId && <Check className="ml-auto h-4 w-4 shrink-0" />}
+                </Link>
+              </Tooltip>
             ))}
           </div>
           <div className="space-y-0.5 border-t pt-1">

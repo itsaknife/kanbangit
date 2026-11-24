@@ -1,5 +1,12 @@
+export interface SummaryRange {
+  from: string;
+  to: string;
+}
+
 export interface WeeklySummary {
   id: string;
+  from: string;
+  to: string;
   weekStart: string;
   weekEnd: string;
   /** Đoạn báo cáo do LLM viết. */
@@ -18,6 +25,7 @@ export interface DuplicateCandidate {
   title: string;
   /** Lý do LLM cho rằng hai issue có thể trùng nhau. */
   reason: string;
+  similarity?: number;
 }
 
 export interface DuplicateCheckResult {

@@ -9,10 +9,12 @@ import type { GithubInvitation } from "@/types/github-invitation.types";
 
 export function GithubInviteSheet({
   projectId,
+  projectName,
   open,
   onClose,
 }: {
   projectId: string;
+  projectName?: string;
   open: boolean;
   onClose: () => void;
 }) {
@@ -28,6 +30,7 @@ export function GithubInviteSheet({
         if (!state?.busy) onClose();
       }}
       title={t("invitations.inviteOnGithub")}
+      context={projectName ?? "KanbanGit"}
       description={t("invitations.githubInvitationDescription")}
     >
       <form
