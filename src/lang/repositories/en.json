@@ -1,5 +1,6 @@
 {
-  "pageTitle": "Your projects",
+  "workspaceTitle": "Workspace",
+  "pageTitle": "Workspace",
   "emptyTitle": "No projects yet",
   "emptyDescription": "Create a KanbanGit project or connect a GitHub repository to get started.",
   "createProject": "Create project",
@@ -66,7 +67,7 @@
   "selectProject": "Select project",
   "searchProjects": "Search projects",
   "findAProject": "Find a project...",
-  "allProjects": "All projects",
+  "allProjects": "Workspace",
   "loadingProjects": "Loading projects...",
   "noProjectsFound": "No projects found.",
   "noImportedRepositoriesYet": "No projects yet.",

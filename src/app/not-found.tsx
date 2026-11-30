@@ -10,7 +10,7 @@ export default function NotFound() {
         <LocalizedText text="common.pageNotFound" />
       </h1>
       <Link href={ROUTES.repositories} className={buttonClassName()}>
-        <LocalizedText text="common.backToProjects" />
+        <LocalizedText text="common.backToWorkspace" />
       </Link>
     </main>
   );

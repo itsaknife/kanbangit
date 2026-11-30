@@ -41,7 +41,7 @@ test("project deletion requires the exact displayed name and keeps failed confir
     .find((e) => e.type === "Input")
     .props.onChange({ target: { value: "Internal name" } });
   await form().props.onSubmit({ preventDefault() {} });
-  assert.deepEqual(calls, [["project", "Internal name"], "/projects"]);
+  assert.deepEqual(calls, [["project", "Internal name"], "/workspace"]);
 });
 
 // Exercise component handlers and rerenders without a browser or network calls.
@@ -69,7 +69,11 @@ function mount(file, exportName, mocks) {
       if (name === "react") return react;
       if (name === "@/components/ui") return new Proxy({}, { get: (_, key) => key });
       if (name === "@/providers/LanguageProvider") return require("./helpers/i18n.mjs");
+      if (name === "@/components/notifications/NotificationPreferences")
+        return { NotificationPreferences: "NotificationPreferences" };
+      if (name === "./GithubSyncSettings") return { GithubSyncSettings: "GithubSyncSettings" };
       if (Object.hasOwn(mocks, name)) return mocks[name];
+      if (name === "@/constants") return { ROUTES: { workspace: "/workspace" } };
       return require(name);
     },
     compiled,

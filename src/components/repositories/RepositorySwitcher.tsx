@@ -99,7 +99,7 @@ export function RepositorySwitcher() {
             className="my-0.5 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-accent"
           >
             <LayoutGrid className="h-4 w-4 text-muted-foreground" />
-            {t("repositories.allProjects")}
+            {t("common.workspace")}
             {!repoId && <Check className="ml-auto h-4 w-4" />}
           </Link>
           <div className="max-h-64 overflow-y-auto border-t py-1">

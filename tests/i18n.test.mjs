@@ -121,8 +121,8 @@ test("UI has no hardcoded Vietnamese or missing static translation keys", () => 
 });
 
 test("repositories headings and empty states translate using stable module keys", () => {
-  assert.equal(translate("repositories.pageTitle", "vi"), "Project của bạn");
-  assert.equal(translate("repositories.pageTitle", "en"), "Your projects");
+  assert.equal(translate("repositories.pageTitle", "vi"), "Không gian làm việc");
+  assert.equal(translate("repositories.pageTitle", "en"), "Workspace");
   assert.equal(translate("repositories.emptyTitle", "en"), "No projects yet");
   assert.equal(
     translate("repositories.emptyDescription", "en"),
@@ -176,6 +176,13 @@ test("repositories renders English empty and populated views without translating
       (name) => {
         if (name === "@/providers/LanguageProvider") return { useTranslation: () => t };
         if (name === "@/hooks") return hooks;
+        if (name === "@/stores/notifications.store")
+          return {
+            useNotificationsStore: (select) =>
+              select({ counts: {}, countsError: null, loadCounts() {} }),
+          };
+        if (name === "@/components/notifications/ProjectNotificationBadge")
+          return { ProjectNotificationBadge: () => null };
         if (name === "@/components/ui") return ui;
         if (name === "@/utils") return { getErrorMessage: String };
         if (name === "@/constants")

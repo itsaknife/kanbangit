@@ -1,7 +1,8 @@
 "use client";
 import { useTranslation } from "@/providers/LanguageProvider";
-import { useEffect, useState } from "react";
-import { Bell, CheckCheck, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Bell, CheckCheck, Trash2, Settings } from "lucide-react";
+import Link from "next/link";
 import {
   Button,
   ErrorMessage,
@@ -9,24 +10,27 @@ import {
   PopoverContent,
   PopoverTrigger,
   Spinner,
+  Tooltip,
 } from "@/components/ui";
 import { useNotificationsStore } from "@/stores/notifications.store";
 import { getErrorMessage } from "@/utils";
 import { NotificationRow } from "./NotificationRow";
-export function MentionNotifications() {
+export function MentionNotifications({ projectId }: { projectId: string }) {
   const t = useTranslation();
   const [open, setOpen] = useState(false),
     [error, setError] = useState<string | null>(null);
-  const data = useNotificationsStore((s) => s.data),
-    unread = useNotificationsStore((s) => s.unreadCount),
+  const stored = useNotificationsStore((s) => s.data);
+  const data = stored.filter((item) => item.repositoryId === projectId);
+  const unread = useNotificationsStore((s) => (s.projectId === projectId ? s.unreadCount : 0)),
     loading = useNotificationsStore((s) => s.loading),
     loadError = useNotificationsStore((s) => s.error);
-  const load = useNotificationsStore((s) => s.load),
+  const loadProject = useNotificationsStore((s) => s.load),
     read = useNotificationsStore((s) => s.read),
     readAll = useNotificationsStore((s) => s.readAll);
   const remove = useNotificationsStore((s) => s.remove);
   const deleting = useNotificationsStore((s) => s.deleting);
   const [selected, setSelected] = useState<string[]>([]);
+  const load = useCallback(() => loadProject(projectId), [loadProject, projectId]);
   const selectedIds = selected.filter((id) => data.some((n) => n.id === id));
   useEffect(() => {
     void load();
@@ -77,6 +81,16 @@ export function MentionNotifications() {
               </span>
             )}
           </h2>
+          <Tooltip content={t("notifications.settings")}>
+            <Link
+              href={`/projects/${projectId}/settings/notifications`}
+              onClick={() => setOpen(false)}
+              aria-label={t("notifications.settings")}
+              className="rounded p-1 text-muted-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Settings className="size-3.5" />
+            </Link>
+          </Tooltip>
           <Button
             variant="ghost"
             size="sm"

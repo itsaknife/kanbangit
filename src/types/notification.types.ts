@@ -7,4 +7,5 @@ export interface NotificationPreferences {
   emailMention: boolean;
   emailStatus: boolean;
   emailDeadline: boolean;
+  retentionDays: 7 | 14 | 30 | 90 | null;
 }

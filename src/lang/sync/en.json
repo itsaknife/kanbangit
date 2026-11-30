@@ -1,4 +1,7 @@
 {
+  "outboundTitle": "Sync issues to GitHub",
+  "outboundDescription": "When paused, changes stay in KanbanGit and wait in the queue. Enabling resumes pending work. Incoming GitHub webhooks continue normally. Jobs already started may finish.",
+  "outboundPaused": "Sync to GitHub is paused. Pending changes are retained.",
   "refreshSync": "Refresh sync",
   "lastSynced": "Last synced",
   "neverSynced": "Never synced",

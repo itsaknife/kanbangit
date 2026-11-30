@@ -29,7 +29,7 @@ export function AccountSettings() {
           className="flex items-center gap-2 border-b px-5 py-4 text-xs text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          {t("auth.backToProjects")}
+          {t("common.backToWorkspace")}
         </Link>
         <nav aria-label={t("auth.accountSettings")} className="space-y-1 p-3 md:sticky md:top-0">
           <p className="px-2 pb-2 pt-4 text-[11px] uppercase tracking-wider text-muted-foreground">

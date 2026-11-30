@@ -10,6 +10,7 @@ const pick = (value: NotificationPreferences): NotificationPreferences => ({
   emailMention: value.emailMention,
   emailStatus: value.emailStatus,
   emailDeadline: value.emailDeadline,
+  retentionDays: value.retentionDays ?? null,
 });
 export const notificationPreferencesService = {
   get: async (id: string) => pick(await http.get<NotificationPreferences>(path(id))),

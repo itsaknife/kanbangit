@@ -54,12 +54,22 @@ export function SyncQueue() {
           <Button variant="secondary" size="sm" onClick={reload} disabled={entry?.loading}>
             {t("sync.refresh")}
           </Button>
-          <Button size="sm" loading={busy} onClick={() => void runRetry()}>
+          <Button
+            size="sm"
+            loading={busy}
+            disabled={repository.githubSyncEnabled === false}
+            onClick={() => void runRetry()}
+          >
             {!busy && <RefreshCw aria-hidden className="h-4 w-4" />}
             {t("sync.retryIssuesRequiringAttention")}
           </Button>
         </div>
       </header>
+      {repository.githubSyncEnabled === false && (
+        <p role="status" className="text-sm text-amber-600 dark:text-amber-400">
+          {t("sync.outboundPaused")}
+        </p>
+      )}
       {actionError && <ErrorMessage message={actionError} />}
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -130,7 +140,7 @@ export function SyncQueue() {
                           <Button
                             variant="secondary"
                             size="sm"
-                            disabled={busy}
+                            disabled={busy || repository.githubSyncEnabled === false}
                             onClick={() => void runRetry(row.issueId)}
                           >
                             {t("common.retryAction")}

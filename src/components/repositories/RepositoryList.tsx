@@ -2,7 +2,8 @@
 import { useTranslation } from "@/providers/LanguageProvider";
 
 import { useAuth } from "@/hooks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNotificationsStore } from "@/stores/notifications.store";
 import { EmptyState, ErrorMessage, Spinner } from "@/components/ui";
 import { useRepositories } from "@/hooks";
 import { getErrorMessage } from "@/utils";
@@ -11,6 +12,18 @@ import { CreateRepositoryForm } from "./CreateRepositoryForm";
 import { ImportRepositoryDialog } from "./ImportRepositoryDialog";
 
 export function RepositoryList() {
+  const loadCounts = useNotificationsStore((s) => s.loadCounts);
+  const countsError = useNotificationsStore((s) => s.countsError);
+  useEffect(() => {
+    void loadCounts();
+    const timer = setInterval(() => void loadCounts(), 30000);
+    const focus = () => void loadCounts();
+    window.addEventListener("focus", focus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", focus);
+    };
+  }, [loadCounts]);
   const t = useTranslation();
   const { user } = useAuth();
   const githubLinked = !!user?.identities?.some((i) => i.provider === "GITHUB");
@@ -68,6 +81,7 @@ export function RepositoryList() {
   return (
     <div className="flex flex-col gap-3">
       {actions}
+      {countsError && <ErrorMessage message={countsError} onRetry={loadCounts} />}
       {connectError && <ErrorMessage message={connectError} />}
       {sorted.map((repository) => (
         <RepositoryCard

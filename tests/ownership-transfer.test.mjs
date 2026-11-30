@@ -19,6 +19,10 @@ function load(file, mocks) {
       if (Object.hasOwn(mocks, name)) return mocks[name];
       if (name === "@/components/ui") return new Proxy({}, { get: (_, key) => key });
       if (name === "@/providers/LanguageProvider") return require("./helpers/i18n.mjs");
+      if (name === "@/components/notifications/NotificationPreferences")
+        return { NotificationPreferences: "NotificationPreferences" };
+      if (name === "./GithubSyncSettings") return { GithubSyncSettings: "GithubSyncSettings" };
+      if (name === "@/constants") return { ROUTES: { workspace: "/workspace" } };
       return require(name);
     },
     compiled,
@@ -252,6 +256,17 @@ test("Project Settings has an Owner-only transfer entry and matching danger-outl
       (node) => node.type === "Button" && node.props.children?.includes("Chuyển quyền Owner"),
     );
     assert.equal(!!entry, canManage);
+    assert.equal(
+      nodes().some((node) => node.type === "NotificationPreferences"),
+      !canManage,
+    );
+    if (!canManage) {
+      assert.ok(
+        !nodes().some((node) =>
+          ["Input", "GithubSyncSettings", "TransferOwnershipModal", "Modal"].includes(node.type),
+        ),
+      );
+    }
     if (entry) {
       assert.equal(entry.props.variant, "danger-outline");
       const deletion = nodes().find(
