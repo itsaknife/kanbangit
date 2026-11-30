@@ -52,6 +52,11 @@ export function IssueSync({
             <RefreshCw className="h-3.5 w-3.5" />
           </Button>
         </div>
+        {data?.githubSyncEnabled === false && (
+          <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
+            {t("sync.outboundPaused")}
+          </p>
+        )}
         {entry?.error ? (
           <ErrorMessage message={entry.error} onRetry={reload} />
         ) : !data ? (

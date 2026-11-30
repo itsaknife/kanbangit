@@ -1,4 +1,11 @@
 {
+  "settings": "Notification settings",
+  "settingsDescription": "Manage the settings available to you in this project.",
+  "retentionTitle": "Auto-delete old notifications",
+  "retentionScope": "Only your notifications in this project.",
+  "retentionNever": "Never auto-delete",
+  "retentionDays": "After {days} days",
+  "retentionDescription": "On the next cleanup, notifications older than this limit are permanently deleted, including unread and dismissed ones. Pending emails expire too; emails already being sent finish first. Changing this setting cannot restore deleted notifications.",
   "deleteNotification": "Delete notification",
   "selectNotification": "Select notification: {title}",
   "deleteAll": "Delete all",

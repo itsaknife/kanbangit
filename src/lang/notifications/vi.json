@@ -1,4 +1,11 @@
 {
+  "settings": "Cài đặt thông báo",
+  "settingsDescription": "Quản lý các cài đặt dành cho bạn trong Project này.",
+  "retentionTitle": "Tự xóa thông báo cũ",
+  "retentionScope": "Chỉ áp dụng cho thông báo của bạn trong Project này.",
+  "retentionNever": "Không tự xóa",
+  "retentionDays": "Sau {days} ngày",
+  "retentionDescription": "Ở lượt dọn tiếp theo, thông báo quá thời gian lưu sẽ bị xóa vĩnh viễn, kể cả chưa đọc hoặc đã ẩn. Email đang chờ cũng hết hiệu lực; email đang gửi được xử lý xong trước. Đổi cài đặt không khôi phục thông báo đã xóa.",
   "deleteNotification": "Xóa thông báo",
   "selectNotification": "Chọn thông báo: {title}",
   "deleteAll": "Xóa tất cả",

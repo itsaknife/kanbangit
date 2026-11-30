@@ -1,5 +1,6 @@
 {
-  "pageTitle": "Project của bạn",
+  "workspaceTitle": "Không gian làm việc",
+  "pageTitle": "Không gian làm việc",
   "emptyTitle": "Chưa có Project nào",
   "emptyDescription": "Tạo Project KanbanGit hoặc kết nối repository GitHub để bắt đầu.",
   "createProject": "Tạo Project",
@@ -66,7 +67,7 @@
   "selectProject": "Chọn Project",
   "searchProjects": "Tìm Project",
   "findAProject": "Tìm Project...",
-  "allProjects": "Tất cả Project",
+  "allProjects": "Không gian làm việc",
   "loadingProjects": "Đang tải Project...",
   "noProjectsFound": "Không tìm thấy Project.",
   "noImportedRepositoriesYet": "Chưa có Project nào.",

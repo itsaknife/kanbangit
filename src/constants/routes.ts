@@ -4,7 +4,8 @@ type Id = number | string;
 export const ROUTES = {
   home: "/",
   login: "/login",
-  repositories: "/projects",
+  workspace: "/workspace",
+  repositories: "/workspace",
   settings: "/settings",
   board: (repoId: Id) => `/projects/${repoId}/board`,
   issues: (repoId: Id) => `/projects/${repoId}/issues`,

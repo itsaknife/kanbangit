@@ -82,14 +82,15 @@ test("Project sidebar shows administrative tabs only for confirmed Owners and up
     for (const canManage of [true, false, undefined]) {
       repository = canManage === undefined ? undefined : { providerType, canManage };
       const hrefs = links();
-      for (const page of ["trackers", "settings"])
+      for (const page of ["trackers"])
         assert.equal(hrefs.includes(`/projects/p/${page}`), canManage === true);
       assert.equal(
         hrefs.includes("/projects/p/sync"),
         canManage === true && providerType === "GITHUB",
       );
-      for (const page of ["board", "dashboard", "time", "teams", "notifications"])
+      for (const page of ["board", "dashboard", "time", "teams", "settings"])
         assert.ok(hrefs.includes(`/projects/p/${page}`));
+      assert.ok(!hrefs.includes("/projects/p/notifications"));
     }
   }
 });

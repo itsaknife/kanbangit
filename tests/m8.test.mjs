@@ -47,6 +47,7 @@ test("notification preferences display API email opt-in values with all in-app c
         emailMention: false,
         emailStatus: optedIn,
         emailDeadline: false,
+        retentionDays: optedIn ? 30 : null,
       };
       const state = {
         byProject: { p1: { data, loading: false, saving: false } },
@@ -58,7 +59,7 @@ test("notification preferences display API email opt-in values with all in-app c
         "src/components/notifications/NotificationPreferences.tsx",
         {
           "@/providers/LanguageProvider": {
-            useTranslation: () => (key) => translate(key, language),
+            useTranslation: () => (key, values) => translate(key, language, values),
           },
           "@/hooks": { useRepoId: () => "p1" },
           "@/stores/notification-preferences.store": {
@@ -70,6 +71,18 @@ test("notification preferences display API email opt-in values with all in-app c
             ErrorMessage: block,
             Checkbox: ({ id, checked }) =>
               React.createElement("input", { id, type: "checkbox", checked, readOnly: true }),
+            Select: ({ options, value, ...props }) =>
+              React.createElement(
+                "select",
+                { ...props, value, onChange() {} },
+                options.map((option) =>
+                  React.createElement(
+                    "option",
+                    { key: option.value, value: option.value },
+                    option.label,
+                  ),
+                ),
+              ),
           },
         },
       );
@@ -81,9 +94,145 @@ test("notification preferences display API email opt-in values with all in-app c
         assert.equal(input.includes('checked=""'), data[key]);
       }
       assert.ok(html.includes(translate("notifications.emailDisabledByDefault", language)));
-      assert.doesNotMatch(html, /notifications\./);
+      assert.ok(html.includes(translate("notifications.retentionTitle", language)));
+      assert.match(html, new RegExp(`value="${data.retentionDays ?? "never"}" selected=""`));
+      assert.equal((html.match(/<option /g) ?? []).length, 5);
+      assert.doesNotMatch(html, /notifications\.[a-zA-Z]/);
     }
   }
+});
+
+test("retention preference API preserves the selected age and nullable opt-out without sending server metadata", async () => {
+  const calls = [];
+  const data = {
+    assignment: true,
+    mention: true,
+    status: true,
+    deadline: true,
+    emailAssignment: false,
+    emailMention: false,
+    emailStatus: false,
+    emailDeadline: false,
+    retentionDays: 14,
+  };
+  const { notificationPreferencesService } = load(
+    "src/services/notification-preferences.service.ts",
+    {
+      "./http": {
+        http: {
+          get: async () => ({ ...data, id: "internal", userId: "owner", projectId: "p1" }),
+          patch: async (...args) => {
+            calls.push(args);
+            return args[1];
+          },
+        },
+      },
+    },
+  );
+  assert.deepEqual(await notificationPreferencesService.get("p1"), data);
+  assert.deepEqual(
+    await notificationPreferencesService.update("p1", {
+      ...data,
+      retentionDays: null,
+      id: "untrusted",
+    }),
+    { ...data, retentionDays: null },
+  );
+  assert.deepEqual(calls, [
+    ["/projects/p1/notification-preferences", { ...data, retentionDays: null }],
+  ]);
+});
+
+test("retention preferences save through the store, preserve failed drafts and isolate project changes", async () => {
+  let project = "p1",
+    index = 0,
+    succeeds = false;
+  let pending;
+  const values = [],
+    calls = [];
+  const data = {
+    assignment: true,
+    mention: true,
+    status: true,
+    deadline: true,
+    emailAssignment: false,
+    emailMention: false,
+    emailStatus: false,
+    emailDeadline: false,
+    retentionDays: null,
+  };
+  const store = {
+    byProject: { p1: { data }, p2: { data: { ...data, retentionDays: 90 } } },
+    load() {},
+    async save(id, payload) {
+      calls.push([id, payload]);
+      return pending ?? succeeds;
+    },
+  };
+  const { NotificationPreferences } = load(
+    "src/components/notifications/NotificationPreferences.tsx",
+    {
+      react: {
+        useEffect() {},
+        useState(initial) {
+          const key = index++;
+          if (!(key in values)) values[key] = initial;
+          return [
+            values[key],
+            (next) => {
+              values[key] = typeof next === "function" ? next(values[key]) : next;
+            },
+          ];
+        },
+      },
+      "@/hooks": { useRepoId: () => project },
+      "@/providers/LanguageProvider": { useTranslation: () => (key) => key },
+      "@/stores/notification-preferences.store": {
+        useNotificationPreferencesStore: (select) => select(store),
+      },
+      "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+    },
+  );
+  const nodes = (node) =>
+    Array.isArray(node)
+      ? node.flatMap(nodes)
+      : node?.props
+        ? [node, ...nodes(node.props.children)]
+        : [];
+  const render = () => {
+    index = 0;
+    return nodes(NotificationPreferences());
+  };
+  let tree = render();
+  tree.find((node) => node.type === "Select").props.onChange("7");
+  tree = render();
+  await tree.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  assert.equal(calls[0][0], "p1");
+  assert.deepEqual(calls[0][1], { ...data, retentionDays: 7 });
+  assert.equal(render().find((node) => node.type === "Select").props.value, "7");
+  project = "p2";
+  assert.equal(render().find((node) => node.type === "Select").props.value, "90");
+  tree = render();
+  tree.find((node) => node.type === "Select").props.onChange("never");
+  tree = render();
+  succeeds = true;
+  await tree.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  assert.deepEqual(calls[1], ["p2", { ...data, retentionDays: null }]);
+  project = "p1";
+  tree = render();
+  tree.find((node) => node.type === "Select").props.onChange("14");
+  let finish;
+  pending = new Promise((resolve) => {
+    finish = resolve;
+  });
+  tree = render();
+  const saving = tree.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  project = "p2";
+  tree = render();
+  tree.find((node) => node.type === "Select").props.onChange("30");
+  finish(true);
+  await saving;
+  assert.equal(render().find((node) => node.type === "Select").props.value, "30");
 });
 
 test("notification deletion sends explicit scopes, keeps rows on API failure and refreshes unread counts", async () => {
@@ -145,12 +294,157 @@ test("a notification poll started before deletion cannot restore dismissed rows"
   assert.equal(store.getState().unreadCount, 0);
 });
 
+test("Project notifications reject old responses after switching scope and mutations retain their original Project", async () => {
+  const requests = [],
+    mutations = [];
+  const { useNotificationsStore: store } = load("src/stores/notifications.store.ts", {
+    ...errors,
+    "@/services/notification.service": {
+      notificationService: {
+        list: (id) => new Promise((resolve) => requests.push({ id, resolve })),
+        removeMany: async (ids, projectId) => mutations.push({ ids, projectId }),
+        readAll: async (id) => mutations.push({ readAll: id }),
+        counts: async () => ({ p2: 5 }),
+      },
+    },
+  });
+  const first = store.getState().load("p1");
+  const second = store.getState().load("p2");
+  requests[1].resolve({ data: [{ id: "b", repositoryId: "p2" }], unreadCount: 5 });
+  await second;
+  requests[0].resolve({ data: [{ id: "a", repositoryId: "p1" }], unreadCount: 9 });
+  await first;
+  assert.equal(store.getState().projectId, "p2");
+  assert.equal(store.getState().unreadCount, 5);
+  assert.equal(store.getState().data[0].id, "b");
+  const deletion = store.getState().remove();
+  await Promise.resolve();
+  assert.deepEqual(mutations[0], { ids: undefined, projectId: "p2" });
+  requests[2].resolve({ data: [], unreadCount: 0 });
+  await deletion;
+  const read = store.getState().readAll();
+  await Promise.resolve();
+  assert.deepEqual(mutations[1], { readAll: "p2" });
+  requests[3].resolve({ data: [], unreadCount: 0 });
+  await read;
+});
+
+test("Workspace notification badges hide zero counts and cap their visible label at 99+", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  let count = 0;
+  const { ProjectNotificationBadge } = load(
+    "src/components/notifications/ProjectNotificationBadge.tsx",
+    {
+      "@/stores/notifications.store": {
+        useNotificationsStore: (select) => select({ counts: { p1: count } }),
+      },
+      "@/providers/LanguageProvider": {
+        useTranslation: () => (_key, values) => `${values.value0} unread`,
+      },
+      "@/components/ui": { Tooltip: ({ children }) => children },
+    },
+  );
+  assert.equal(
+    renderToStaticMarkup(React.createElement(ProjectNotificationBadge, { projectId: "p1" })),
+    "",
+  );
+  count = 120;
+  const html = renderToStaticMarkup(
+    React.createElement(ProjectNotificationBadge, { projectId: "p1" }),
+  );
+  assert.match(html, /99\+/);
+  assert.match(html, /120 unread/);
+});
+
+test("Header mounts notifications only inside a Project and keys the popup by Project ID", () => {
+  let repoId;
+  const { Header } = load("src/components/layout/Header.tsx", {
+    "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+    react: { useState: (value) => [value, () => {}] },
+    "next/navigation": { useParams: () => ({ repoId }) },
+    "@/providers/LanguageProvider": { useTranslation: () => (key) => key },
+    "@/components/ui/Tooltip": { Tooltip: "Tooltip" },
+    "@/hooks": { useAuth: () => ({ user: { login: "user" } }) },
+    "@/constants": { ROUTES: { repositories: "/workspace", settings: "/settings" } },
+    "@/components/repositories/RepositorySwitcher": { RepositorySwitcher: "RepositorySwitcher" },
+    "@/components/auth/LogoutButton": { LogoutButton: "LogoutButton" },
+    "@/components/notifications/MentionNotifications": {
+      MentionNotifications: "MentionNotifications",
+    },
+    "@/components/auth/PreferenceControls": {
+      ThemeOptions: "ThemeOptions",
+      LanguageOptions: "LanguageOptions",
+    },
+    "./ThemeToggle": { ThemeToggle: "ThemeToggle" },
+  });
+  const nodes = (node) =>
+    Array.isArray(node)
+      ? node.flatMap(nodes)
+      : node?.props
+        ? [node, ...nodes(node.props.children)]
+        : [];
+  assert.ok(!nodes(Header()).some((node) => node.type === "MentionNotifications"));
+  repoId = "p1";
+  const popup = nodes(Header()).find((node) => node.type === "MentionNotifications");
+  assert.equal(popup.props.projectId, "p1");
+  assert.equal(popup.key, "p1");
+});
+
+test("Workspace routes preserve existing Project URLs and redirect old list/settings URLs", async () => {
+  const { ROUTES } = load("src/constants/routes.ts");
+  assert.equal(ROUTES.repositories, "/workspace");
+  assert.equal(ROUTES.board("p1"), "/projects/p1/board");
+  const config = load("next.config.ts").default;
+  const redirects = await config.redirects();
+  for (const source of ["/projects", "/repositories"])
+    assert.equal(redirects.find((row) => row.source === source).destination, "/workspace");
+  assert.equal(
+    redirects.find((row) => row.source === "/projects/:id/notifications").destination,
+    "/projects/:id/settings/notifications",
+  );
+});
+
+test("Workspace navigation labels and legacy aliases resolve consistently in VI/ENG while Project entities keep their name", () => {
+  const { translate } = load("src/utils/translate.ts");
+  for (const language of ["vi", "en"]) {
+    const title = language === "vi" ? "Không gian làm việc" : "Workspace";
+    for (const key of [
+      "common.workspace",
+      "common.allProjects",
+      "common.yourProjects",
+      "repositories.workspaceTitle",
+      "repositories.pageTitle",
+      "repositories.allProjects",
+    ])
+      assert.equal(translate(key, language), title);
+    for (const key of [
+      "common.backToWorkspace",
+      "common.backToProjects",
+      "auth.backToProjects",
+      "common.kanbangitHome",
+    ]) {
+      assert.ok(
+        translate(key, language).includes(
+          language === "vi" ? "không gian làm việc" : "Workspace",
+        ) || translate(key, language).includes("Không gian làm việc"),
+      );
+    }
+    assert.match(translate("repositories.createProject", language), /[Pp]roject/);
+    assert.match(translate("common.projectSettings", language), /[Pp]roject/);
+  }
+});
+
 test("notification checkbox selection changes clear-all into delete-selected without marking rows as read", async () => {
   const values = [true, null, []];
   let index = 0;
   const calls = [];
   const store = {
-    data: [{ id: "a" }, { id: "b" }],
+    projectId: "project",
+    data: [
+      { id: "a", repositoryId: "project" },
+      { id: "b", repositoryId: "project" },
+    ],
     unreadCount: 2,
     loading: false,
     error: null,
@@ -166,6 +460,7 @@ test("notification checkbox selection changes clear-all into delete-selected wit
   const { MentionNotifications } = load("src/components/notifications/MentionNotifications.tsx", {
     ...errors,
     react: {
+      useCallback: (fn) => fn,
       useEffect() {},
       useState: () => {
         const key = index++;
@@ -187,7 +482,7 @@ test("notification checkbox selection changes clear-all into delete-selected wit
   }
   const render = () => {
     index = 0;
-    return nodes(MentionNotifications());
+    return nodes(MentionNotifications({ projectId: "project" }));
   };
   let tree = render();
   assert.equal(

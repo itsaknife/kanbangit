@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { Badge, Button, buttonClassName, Card } from "@/components/ui";
 import { ROUTES } from "@/constants";
 import type { Repository } from "@/types/repository.types";
+import { ProjectNotificationBadge } from "@/components/notifications/ProjectNotificationBadge";
 
 interface RepositoryCardProps {
   repository: Repository;
@@ -21,6 +22,7 @@ export function RepositoryCard({ repository, connecting, onConnect }: Repository
           <h3 className="truncate font-semibold">
             {repository.displayName ?? repository.fullName}
           </h3>
+          <ProjectNotificationBadge projectId={repository.id} />
           {repository.isPrivate && <Badge>{t("repositories.private")}</Badge>}
         </div>
         {repository.description && (

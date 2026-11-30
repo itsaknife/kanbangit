@@ -14,6 +14,7 @@ export interface Repository {
   openIssuesCount: number;
   /** Quyền Owner nội bộ KanbanGit, độc lập với quyền quản trị trên GitHub. */
   canManage: boolean;
+  githubSyncEnabled?: boolean;
 }
 
 export interface AvailableRepository {

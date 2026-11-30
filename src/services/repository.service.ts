@@ -4,6 +4,8 @@ import type { CreateRepositoryPayload, RepositoryMember } from "@/types/reposito
 import type { AvailableRepository } from "@/types/repository.types";
 
 export const repositoryService = {
+  setGithubSync: (id: string, enabled: boolean) =>
+    http.patch<Repository>(`/projects/${id}/github-sync`, { enabled }),
   rename: (id: string, name: string) => http.patch<Repository>(`/projects/${id}`, { name }),
   remove: (id: string, confirmation: string) =>
     http.delete<{ id: string }>(`/projects/${id}`, { confirmation }),

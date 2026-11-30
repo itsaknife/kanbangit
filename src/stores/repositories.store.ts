@@ -6,6 +6,7 @@ import type { CreateRepositoryPayload } from "@/types/repository.types";
 import type { AvailableRepository } from "@/types/repository.types";
 import { getErrorMessage } from "@/utils";
 interface RepositoriesStore {
+  setGithubSync: (id: string, enabled: boolean) => Promise<void>;
   renameProject: (id: string, name: string) => Promise<void>;
   removeProject: (id: string, confirmation: string) => Promise<void>;
   details: Record<
@@ -29,6 +30,14 @@ interface RepositoriesStore {
 }
 const detailVersions = new Map<string, number>();
 export const useRepositoriesStore = create<RepositoriesStore>((set) => ({
+  setGithubSync: async (id, enabled) => {
+    const data = await repositoryService.setGithubSync(id, enabled);
+    detailVersions.set(id, (detailVersions.get(id) ?? 0) + 1);
+    set((s) => ({
+      repositories: s.repositories.map((r) => (r.id === id ? data : r)),
+      details: { ...s.details, [id]: { data, loading: false, loaded: true, error: null } },
+    }));
+  },
   renameProject: async (id, name) => {
     const data = await repositoryService.rename(id, name);
     detailVersions.set(id, (detailVersions.get(id) ?? 0) + 1);

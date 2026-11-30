@@ -11,12 +11,14 @@ import { PanelsTopLeft, UserRound } from "lucide-react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { RepositorySwitcher } from "@/components/repositories/RepositorySwitcher";
 import { useState } from "react";
+import { useParams } from "next/navigation";
 import { MentionNotifications } from "@/components/notifications/MentionNotifications";
 import { ThemeOptions, LanguageOptions } from "@/components/auth/PreferenceControls";
 
 export function Header() {
   const t = useTranslation();
   const { user } = useAuth();
+  const { repoId } = useParams<{ repoId?: string }>();
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
@@ -38,7 +40,7 @@ export function Header() {
         {user && (
           <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
-            <MentionNotifications />
+            {repoId && <MentionNotifications key={repoId} projectId={repoId} />}
             <Popover open={accountOpen} onOpenChange={setAccountOpen}>
               <PopoverTrigger asChild>
                 <button
