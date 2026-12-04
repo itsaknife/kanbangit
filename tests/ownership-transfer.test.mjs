@@ -194,6 +194,7 @@ test("Team opens the shared confirmation for its selected member without transfe
           },
           fetch() {},
           transfer: () => calls.push("transfer"),
+          setIssueDeletePermission: (...args) => calls.push(args),
         }),
     },
     "@/stores/invitations.store": { useInvitationsStore: (select) => select({ byProject: {} }) },
@@ -229,6 +230,16 @@ test("Team opens the shared confirmation for its selected member without transfe
   assert.ok(paragraphs.some((node) => text(node) === "Member display name"));
   assert.ok(paragraphs.some((node) => text(node) === "@successor"));
   assert.ok(!paragraphs.some((node) => text(node).includes("private@example.test")));
+  const grants = nodes().filter((node) => node.type === "Checkbox");
+  assert.equal(grants.length, 1);
+  assert.equal(grants[0].props.checked, false);
+  grants[0].props.onCheckedChange(true);
+  grants[0].props.onCheckedChange(false);
+  assert.deepEqual(calls, [
+    ["project", "member", true],
+    ["project", "member", false],
+  ]);
+  calls.length = 0;
   nodes()
     .find((node) => node.type === "Button" && node.props.children === "Chuyển quyền Owner")
     .props.onClick();
@@ -245,7 +256,9 @@ test("Project Settings has an Owner-only transfer entry and matching danger-outl
       "next/navigation": { useRouter: () => ({}) },
       "@/hooks": {
         useRepoId: () => "project",
-        useRepository: () => ({ repository: { displayName: "Internal name", canManage } }),
+        useRepository: () => ({
+          repository: { displayName: "Internal name", canManage, providerType: "GITHUB" },
+        }),
       },
       "@/stores/repositories.store": { useRepositoriesStore: (select) => select({}) },
       "@/utils": { getErrorMessage: String },
@@ -274,6 +287,13 @@ test("Project Settings has an Owner-only transfer entry and matching danger-outl
       );
       assert.equal(deletion.props.variant, "danger-outline");
       entry.props.onClick();
+      // GitHub settings and the opened transfer modal are keyed siblings.
+      // Checking each parent's children catches the React duplicate-key regression.
+      for (const node of nodes()) {
+        const children = Array.isArray(node.props.children) ? node.props.children : [];
+        const keys = children.filter((child) => child?.key != null).map((child) => child.key);
+        assert.equal(new Set(keys).size, keys.length, "Sibling keys must be unique");
+      }
       const modal = nodes().find((node) => node.type === "TransferOwnershipModal");
       assert.equal(modal.props.projectName, "Internal name");
       assert.equal(modal.props.initialMemberId, undefined);

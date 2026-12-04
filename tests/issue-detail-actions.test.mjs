@@ -72,6 +72,7 @@ function mount(file, exportName, mocks) {
       if (name === "@/components/notifications/NotificationPreferences")
         return { NotificationPreferences: "NotificationPreferences" };
       if (name === "./GithubSyncSettings") return { GithubSyncSettings: "GithubSyncSettings" };
+      if (name === "@/hooks/useCollaborationRefresh") return { useCollaborationRefresh: () => {} };
       if (Object.hasOwn(mocks, name)) return mocks[name];
       if (name === "@/constants") return { ROUTES: { workspace: "/workspace" } };
       return require(name);
@@ -91,53 +92,70 @@ function elements(node) {
   return [node, ...elements(node.props.children)];
 }
 
-test("delete opens confirmation, cancel keeps issue, and only confirmation deletes", async () => {
-  const calls = [];
-  const issue = {
-    id: "issue",
-    issueCode: "TASK-001",
-    number: null,
-    assignees: [],
-    estimateMinutes: null,
-  };
-  const render = mount("src/components/issues/IssueDetail.tsx", "IssueDetail", {
-    "next/link": { default: "Link" },
-    "next/navigation": { useRouter: () => ({ replace: (url) => calls.push(url) }) },
-    "@/stores/issues.store": {
-      useIssuesStore: (select) => select({ deleteIssue: async (...args) => calls.push(args) }),
-    },
-    "@/constants": { BOARD_COLUMNS: [], ROUTES: { issues: () => "/projects/repo/issues" } },
-    "@/constants/issues": { STATUS_STYLES: {} },
-    "@/hooks": {
-      useRepoId: () => "repo",
-      useIssueId: () => "issue",
-      useRepository: () => ({ repository: { canManage: true } }),
-      useIssue: () => ({ issue }),
-    },
-    "@/utils": { getErrorMessage: String },
-    "./IssueHierarchy": { IssueHierarchy: "IssueHierarchy" },
-    "./IssueForm": { IssueForm: "IssueForm" },
-    "@/components/worklogs/IssueWorklogs": { IssueWorklogs: "IssueWorklogs" },
-    "@/components/comments/IssueComments": { IssueComments: "IssueComments" },
-    "@/components/sync/IssueSync": { IssueSync: "IssueSync" },
+for (const permission of [
+  { canManage: true },
+  { canManage: false, canDeleteIssues: true },
+  { canManage: false, canDeleteIssues: false },
+])
+  test(`issue deletion respects effective permission ${JSON.stringify(permission)}`, async () => {
+    const calls = [];
+    const issue = {
+      id: "issue",
+      issueCode: "TASK-001",
+      number: null,
+      assignees: [],
+      estimateMinutes: null,
+    };
+    const render = mount("src/components/issues/IssueDetail.tsx", "IssueDetail", {
+      "next/link": { default: "Link" },
+      "next/navigation": { useRouter: () => ({ replace: (url) => calls.push(url) }) },
+      "@/stores/issues.store": {
+        useIssuesStore: (select) => select({ deleteIssue: async (...args) => calls.push(args) }),
+      },
+      "@/constants": {
+        BOARD_COLUMNS: [],
+        ROUTES: { issues: () => "/projects/repo/issues", board: () => "/projects/repo/board" },
+      },
+      "@/constants/issues": { STATUS_STYLES: {} },
+      "@/hooks": {
+        useRepoId: () => "repo",
+        useIssueId: () => "issue",
+        useRepository: () => ({ repository: permission }),
+        useIssue: () => ({ issue }),
+      },
+      "@/utils": { getErrorMessage: String },
+      "./IssueHierarchy": { IssueHierarchy: "IssueHierarchy" },
+      "./IssueForm": { IssueForm: "IssueForm" },
+      "@/components/worklogs/IssueWorklogs": { IssueWorklogs: "IssueWorklogs" },
+      "@/components/comments/IssueComments": { IssueComments: "IssueComments" },
+      "@/components/sync/IssueSync": { IssueSync: "IssueSync" },
+    });
+    const find = (predicate) => elements(render()).find(predicate);
+    const open = () => find((e) => e.props["aria-label"] === "Xóa issue").props.onClick();
+    if (!permission.canManage && !permission.canDeleteIssues) {
+      assert.equal(
+        find((e) => e.props["aria-label"] === "Xóa issue"),
+        undefined,
+      );
+      assert.equal(find((e) => e.type === "Modal").props.open, false);
+      assert.deepEqual(calls, []);
+      return;
+    }
+    assert.equal(find((e) => e.type === "Modal").props.open, false);
+    open();
+    let modal = find((e) => e.type === "Modal");
+    assert.equal(modal.props.open, true);
+    assert.deepEqual(calls, []);
+    modal.props.onClose();
+    assert.equal(find((e) => e.type === "Modal").props.open, false);
+    assert.deepEqual(calls, []);
+    open();
+    modal = find((e) => e.type === "Modal");
+    await elements(modal)
+      .find((e) => e.type === "Button" && e.props.variant === "danger")
+      .props.onClick();
+    assert.deepEqual(calls, [["repo", "issue"], "/projects/repo/issues"]);
   });
-  const find = (predicate) => elements(render()).find(predicate);
-  const open = () => find((e) => e.props["aria-label"] === "Xóa issue").props.onClick();
-  assert.equal(find((e) => e.type === "Modal").props.open, false);
-  open();
-  let modal = find((e) => e.type === "Modal");
-  assert.equal(modal.props.open, true);
-  assert.deepEqual(calls, []);
-  modal.props.onClose();
-  assert.equal(find((e) => e.type === "Modal").props.open, false);
-  assert.deepEqual(calls, []);
-  open();
-  modal = find((e) => e.type === "Modal");
-  await elements(modal)
-    .find((e) => e.type === "Button" && e.props.variant === "danger")
-    .props.onClick();
-  assert.deepEqual(calls, [["repo", "issue"], "/projects/repo/issues"]);
-});
 
 test("cascade close requires confirmation and warns that all descendant worklogs are deleted", () => {
   let calls = 0;

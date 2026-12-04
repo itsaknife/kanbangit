@@ -121,7 +121,7 @@ export function ProjectSettings({
           </form>
           {repository.providerType === "GITHUB" && (
             <GithubSyncSettings
-              key={id}
+              key={`github-sync:${id}`}
               projectId={id}
               enabled={repository.githubSyncEnabled !== false}
             />
@@ -174,7 +174,7 @@ export function ProjectSettings({
           )}
           {transferOpen && repository.canManage && (
             <TransferOwnershipModal
-              key={id}
+              key={`transfer-ownership:${id}`}
               projectId={id}
               projectName={currentName}
               onClose={() => setTransferOpen(false)}

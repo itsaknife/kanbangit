@@ -1,4 +1,7 @@
 {
+  "reviewSimilarIssues": "Kiểm tra Issue tương tự",
+  "backToEditing": "Quay lại chỉnh sửa",
+  "duplicateSuggestionOnly": "Gợi ý AI có thể chưa chính xác. Bạn có thể xem Issue tương tự hoặc vẫn tạo Issue mới.",
   "unassigned": "Chưa giao",
   "newIssue": "Tạo issue mới",
   "createSubIssue": "Tạo issue con",

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslation } from "@/providers/LanguageProvider";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTrackersStore } from "@/stores/trackers.store";
 import { useTeamsStore } from "@/stores/teams.store";
 import {
@@ -109,6 +109,16 @@ export function IssueForm({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { result, checking, check, reset } = useDuplicateCheck(repoId);
+  const checkingLock = useRef(false);
+  const creatingLock = useRef(false);
+  const pendingPayload = useRef<CreateIssuePayload | null>(null);
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const updateValue = (key: keyof Omit<IssueFormValues, "status">, value: string) => {
     setValues((current) => ({ ...current, [key]: value }));
     reset();
@@ -127,19 +137,30 @@ export function IssueForm({
     ...(properties ? {} : { status: values.status }),
   });
 
-  const submit = async () => {
+  const submit = async (payload = buildPayload()) => {
+    if (!active.current || creatingLock.current) return;
+    creatingLock.current = true;
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit(buildPayload());
+      await onSubmit(payload);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
+      creatingLock.current = false;
     }
   };
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (
+      checkingLock.current ||
+      creatingLock.current ||
+      checking ||
+      submitting ||
+      (checkDuplicate && result?.isDuplicate && result.candidates.length)
+    )
+      return;
     if (waitingForTeam) return;
     if (!values.title.trim()) {
       setError("issues.pleaseEnterATitle");
@@ -162,12 +183,21 @@ export function IssueForm({
       return;
     }
     setError(null);
-    if (checkDuplicate) {
-      const payload = buildPayload();
-      const duplicateResult = await check({ title: payload.title, body: payload.body });
-      if (duplicateResult?.isDuplicate) return;
+    const payload = buildPayload();
+    checkingLock.current = true;
+    try {
+      if (checkDuplicate) {
+        const duplicateResult = await check({ title: payload.title, body: payload.body });
+        if (!active.current) return;
+        if (duplicateResult?.isDuplicate && duplicateResult.candidates.length) {
+          pendingPayload.current = payload;
+          return;
+        }
+      }
+      await submit(payload);
+    } finally {
+      checkingLock.current = false;
     }
-    await submit();
   };
   const duplicates = checkDuplicate && result?.isDuplicate ? result.candidates : [];
   const assigneeOptions = [
@@ -220,7 +250,10 @@ export function IssueForm({
   );
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <fieldset disabled={checking || submitting} className="min-w-0 space-y-5 disabled:opacity-70">
+      <fieldset
+        disabled={checking || submitting || duplicates.length > 0}
+        className="min-w-0 space-y-5 disabled:opacity-70"
+      >
         <Input
           name="title"
           aria-label={t("issues.title")}
@@ -493,11 +526,20 @@ export function IssueForm({
         <DuplicateWarning
           candidates={duplicates}
           submitting={submitting}
-          onConfirm={submit}
-          onBack={reset}
+          error={error ? t(error) : undefined}
+          onConfirm={() =>
+            pendingPayload.current ? submit(pendingPayload.current) : Promise.resolve()
+          }
+          onBack={() => {
+            if (!creatingLock.current) {
+              pendingPayload.current = null;
+              setError(null);
+              reset();
+            }
+          }}
         />
       )}
-      {error && (
+      {error && !duplicates.length && (
         <p role="alert" className="text-sm text-destructive">
           {t(error)}
         </p>
@@ -514,6 +556,9 @@ export function IssueForm({
           type="submit"
           disabled={
             waitingForTeam ||
+            checking ||
+            submitting ||
+            duplicates.length > 0 ||
             !trackerId ||
             !trackerOptions.some((tracker) => tracker.id === trackerId)
           }

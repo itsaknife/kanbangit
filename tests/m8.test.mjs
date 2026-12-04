@@ -1217,11 +1217,62 @@ test("workload bars use a common count scale, retain zero members and show count
   assert.match(html, /2 \(100.0%\)/);
 });
 
+test("duplicate review is a separate modal, keeps candidate links in a new tab and treats closing as back unless creating", () => {
+  let backs = 0;
+  const { DuplicateWarning } = load("src/components/issues/DuplicateWarning.tsx", {
+    "@/providers/LanguageProvider": require("./helpers/i18n.mjs"),
+    "@/hooks": { useRepoId: () => "project" },
+    "@/constants": { ROUTES: { issueDetail: (id, issue) => `/projects/${id}/issues/${issue}` } },
+    "@/components/ui": new Proxy({}, { get: (_, name) => name }),
+    "next/link": { default: "Link" },
+  });
+  const props = {
+    candidates: [
+      {
+        issueId: "existing",
+        issueNumber: null,
+        title: "Existing issue",
+        reason: "Similar requirement",
+      },
+    ],
+    submitting: false,
+    onBack: () => backs++,
+    onConfirm() {},
+    error: "API unavailable",
+  };
+  const nodes = (node) =>
+    Array.isArray(node)
+      ? node.flatMap(nodes)
+      : node?.props
+        ? [node, ...nodes(node.props.children)]
+        : [];
+  const tree = DuplicateWarning(props);
+  assert.equal(tree.type, "Modal");
+  assert.equal(tree.props.open, true);
+  const link = nodes(tree).find((node) => node.type === "Link");
+  assert.equal(link.props.href, "/projects/project/issues/existing");
+  assert.equal(link.props.target, "_blank");
+  assert.equal(link.props.rel, "noopener noreferrer");
+  assert.ok(
+    nodes(tree).some(
+      (node) => node.props.role === "alert" && node.props.children === "API unavailable",
+    ),
+  );
+  tree.props.onClose();
+  assert.equal(backs, 1);
+  DuplicateWarning({ ...props, submitting: true }).props.onClose();
+  assert.equal(backs, 1);
+});
+
 test("create Issue proceeds after an AI outage; a duplicate suggestion requires an explicit create-anyway action", async () => {
   for (const duplicate of [false, true]) {
     const calls = [];
+    const refs = [];
+    let refIndex = 0;
+    let checks = 0;
     const f = aiStore({
       checkDuplicate: async () => {
+        checks++;
         if (!duplicate) throw Error("AI down");
         return {
           isDuplicate: true,
@@ -1231,6 +1282,10 @@ test("create Issue proceeds after an AI outage; a duplicate suggestion requires 
     });
     const Form = load("src/components/issues/IssueForm.tsx", {
       react: {
+        useRef: (initial) => {
+          const index = refIndex++;
+          return refs[index] ?? (refs[index] = { current: initial });
+        },
         useState: (value) => [typeof value === "function" ? value() : value, () => {}],
         useEffect() {},
       },
@@ -1272,7 +1327,15 @@ test("create Issue proceeds after an AI outage; a duplicate suggestion requires 
       onSubmit: async (payload) => calls.push(payload),
       onCancel() {},
     };
-    await Form(props).props.onSubmit({ preventDefault() {} });
+    const render = () => {
+      refIndex = 0;
+      return Form(props);
+    };
+    const first = render();
+    const checking = first.props.onSubmit({ preventDefault() {} });
+    await first.props.onSubmit({ preventDefault() {} });
+    await checking;
+    assert.equal(checks, 1);
     assert.equal(calls.length, duplicate ? 0 : 1);
     if (duplicate) {
       const elements = (node) =>
@@ -1281,10 +1344,14 @@ test("create Issue proceeds after an AI outage; a duplicate suggestion requires 
           : node?.props
             ? [node, ...elements(node.props.children)]
             : [];
-      await elements(Form(props))
-        .find((node) => node.type === "DuplicateWarning")
-        .props.onConfirm();
+      await render().props.onSubmit({ preventDefault() {} });
+      assert.equal(checks, 1);
+      const warning = elements(render()).find((node) => node.type === "DuplicateWarning");
+      const creating = warning.props.onConfirm();
+      await warning.props.onConfirm();
+      await creating;
       assert.equal(calls.length, 1);
+      assert.equal(checks, 1);
     }
   }
 });

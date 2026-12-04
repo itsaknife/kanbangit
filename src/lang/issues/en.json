@@ -1,4 +1,7 @@
 {
+  "reviewSimilarIssues": "Review similar issues",
+  "backToEditing": "Back to editing",
+  "duplicateSuggestionOnly": "AI suggestions may be incorrect. Review the issues, or create a new one anyway.",
   "unassigned": "Unassigned",
   "newIssue": "New issue",
   "createSubIssue": "Create sub issue",

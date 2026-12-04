@@ -13,6 +13,7 @@ interface Entry {
   error: string | null;
 }
 interface Store {
+  setIssueDeletePermission: (id: string, memberId: string, enabled: boolean) => Promise<boolean>;
   byRepository: Record<string, Entry>;
   fetch: (id: string) => Promise<void>;
   sync: (id: string) => Promise<void>;
@@ -56,6 +57,8 @@ export const useMembersStore = create<Store>((set, get) => {
   };
   return {
     byRepository: {},
+    setIssueDeletePermission: (id, memberId, enabled) =>
+      mutate(id, () => repositoryService.setIssueDeletePermission(id, memberId, enabled)),
     add: (id, userId) => mutate(id, () => invitationService.addMember(id, userId)),
     remove: (id, memberId) => mutate(id, () => invitationService.removeMember(id, memberId)),
     leave: (id) => mutate(id, () => invitationService.leave(id), true),

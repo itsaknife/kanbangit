@@ -20,7 +20,10 @@ function load(relative, mocks = {}) {
   const compiled = { exports: {} };
   const resolve = (name) => {
     if (name === "@/providers/LanguageProvider") return require("./helpers/i18n.mjs");
-    if (name.endsWith(".json")) return { default: JSON.parse(readFileSync(path.resolve(path.dirname(filename), name), "utf8")) };
+    if (name.endsWith(".json"))
+      return {
+        default: JSON.parse(readFileSync(path.resolve(path.dirname(filename), name), "utf8")),
+      };
     if (Object.hasOwn(mocks, name)) return mocks[name];
     if (name.startsWith("@/")) return load("src/" + name.slice(2) + ".ts", mocks);
     if (name.startsWith("."))
@@ -250,6 +253,7 @@ function formHarness(
   ui.Select = Select;
   const { IssueForm } = load("src/components/issues/IssueForm.tsx", {
     react: {
+      useRef: (initial) => ({ current: initial }),
       useState: (initial) => [initial, (value) => stateUpdates.push(value)],
       useEffect: (effect) => effects.push(effect),
     },

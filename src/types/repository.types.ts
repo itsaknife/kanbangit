@@ -14,6 +14,7 @@ export interface Repository {
   openIssuesCount: number;
   /** Quyền Owner nội bộ KanbanGit, độc lập với quyền quản trị trên GitHub. */
   canManage: boolean;
+  canDeleteIssues?: boolean;
   githubSyncEnabled?: boolean;
 }
 
@@ -32,6 +33,7 @@ export interface CreateRepositoryPayload {
 }
 
 export interface RepositoryMember {
+  canDeleteIssues?: boolean;
   id: string;
   repositoryId: string;
   githubUserId: string | null;

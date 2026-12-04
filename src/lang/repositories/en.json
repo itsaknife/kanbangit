@@ -1,4 +1,5 @@
 {
+  "allowIssueDeletion": "Allow issue deletion",
   "workspaceTitle": "Workspace",
   "pageTitle": "Workspace",
   "emptyTitle": "No projects yet",
