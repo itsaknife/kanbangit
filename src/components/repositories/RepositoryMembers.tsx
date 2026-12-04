@@ -4,7 +4,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth, useRepoId, useRepository } from "@/hooks";
 import { useMembersStore } from "@/stores/members.store";
-import { Avatar, Button, ErrorMessage, Spinner, Modal, Input, Select } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Checkbox,
+  ErrorMessage,
+  Spinner,
+  Modal,
+  Input,
+  Select,
+} from "@/components/ui";
 import { Search, UserPlus, RefreshCw } from "lucide-react";
 import { useInvitationsStore } from "@/stores/invitations.store";
 import type { ProjectInvitation } from "@/types/invitation.types";
@@ -31,6 +40,7 @@ export function RepositoryMembers() {
   const sync = useMembersStore((s) => s.sync);
   const remove = useMembersStore((s) => s.remove);
   const leave = useMembersStore((s) => s.leave);
+  const setIssueDeletePermission = useMembersStore((s) => s.setIssueDeletePermission);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("ALL");
@@ -251,6 +261,18 @@ export function RepositoryMembers() {
                   <td className="px-4 py-4 text-right">
                     {canManage && member.isActive && member.role !== "OWNER" && (
                       <div className="flex justify-end gap-1 whitespace-nowrap">
+                        {member.userId && (
+                          <label className="mr-3 inline-flex items-center gap-2 text-xs">
+                            <Checkbox
+                              checked={member.canDeleteIssues === true}
+                              disabled={state.busy}
+                              onCheckedChange={(checked) => {
+                                void setIssueDeletePermission(id, member.id, checked);
+                              }}
+                            />
+                            {t("repositories.allowIssueDeletion")}
+                          </label>
+                        )}
                         {member.userId && (
                           <Button
                             size="sm"

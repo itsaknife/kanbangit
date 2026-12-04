@@ -241,6 +241,7 @@ test("create Issue places Team next to Assignee and defaults to the first matchi
   };
   const { IssueForm } = load("src/components/issues/IssueForm.tsx", {
     react: {
+      useRef: (initial) => ({ current: initial }),
       useEffect() {},
       useState(initial) {
         const index = cursor++;
@@ -361,8 +362,9 @@ test("Issue detail hides view tabs while Board and issue list retain navigation 
   }
 });
 
-test("detail Back always links to the issue list and uses a translated label", () => {
+test("detail Back always links to the Project Kanban board and uses a translated label", () => {
   const { IssueDetail } = load("src/components/issues/IssueDetail.tsx", {
+    "@/hooks/useCollaborationRefresh": { useCollaborationRefresh: () => {} },
     react,
     "next/link": { default: "Link" },
     "next/navigation": { useRouter: () => ({}) },
@@ -393,7 +395,7 @@ test("detail Back always links to the issue list and uses a translated label", (
   });
   const detail = IssueDetail();
   const back = elements(detail).find((n) => n.type === "Link");
-  assert.equal(back.props.href, "/projects/project/issues");
+  assert.equal(back.props.href, "/projects/project/board");
   assert.equal(text(back), "Quay lại");
   assert.match(detail.props.className, /100dvh-6rem/);
 });

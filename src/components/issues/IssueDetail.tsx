@@ -18,6 +18,7 @@ import { useIssuesStore } from "@/stores/issues.store";
 import { BOARD_COLUMNS, ROUTES } from "@/constants";
 import { STATUS_STYLES } from "@/constants/issues";
 import { useIssue, useIssueId, useRepoId, useRepository } from "@/hooks";
+import { useCollaborationRefresh } from "@/hooks/useCollaborationRefresh";
 import { getErrorMessage } from "@/utils";
 import { IssueHierarchy } from "./IssueHierarchy";
 import { IssueForm } from "./IssueForm";
@@ -44,7 +45,8 @@ export function IssueDetail() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const { repository } = useRepository(repoId);
+  const { repository, reload: reloadPermissions } = useRepository(repoId);
+  useCollaborationRefresh(repoId, reloadPermissions);
   const issueId = useIssueId();
   const { issue, loading, error, reload, updateIssue, changeStatus } = useIssue(repoId, issueId);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function IssueDetail() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Link
-            href={ROUTES.issues(repoId)}
+            href={ROUTES.board(repoId)}
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft aria-hidden className="size-3.5" />
@@ -82,7 +84,7 @@ export function IssueDetail() {
           </h1>
         </div>
         <div className="flex items-center gap-3">
-          {repository?.canManage && (
+          {(repository?.canManage || repository?.canDeleteIssues) && (
             <Button
               size="icon"
               variant="danger"
@@ -182,7 +184,7 @@ export function IssueDetail() {
       />
       <IssueHierarchy key={issue.id} repoId={repoId} issue={issue} />
       <Modal
-        open={deleteOpen && repository?.canManage === true}
+        open={deleteOpen && !!(repository?.canManage || repository?.canDeleteIssues)}
         title={t("issues.deleteIssue")}
         onClose={() => {
           if (!deleting) setDeleteOpen(false);
