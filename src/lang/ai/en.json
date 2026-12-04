@@ -1,4 +1,10 @@
 {
+  "settingsTitle": "Duplicate issue detection",
+  "duplicateSettingLabel": "Warn about duplicate issues",
+  "duplicateSettingDescription": "Check new issues for duplicates in this project. Turning this off stops duplicate checks and background embeddings. Progress reports are unaffected. Enabling requires the server's AI data policy to allow this project; missing embeddings are prepared in the background.",
+  "duplicateSettingEnabled": "Duplicate detection is enabled",
+  "duplicateSettingDisabled": "Duplicate detection is disabled",
+  "savingSettings": "Saving settings…",
   "noReportsYetSelectGenerateReportTo": "No reports yet. Select \"Generate report\" to summarize your team’s progress with AI.",
   "noReportsYetTheProjectOwnerCan": "No reports yet. The project Owner can generate a report.",
   "aiProgressReport": "AI progress report",

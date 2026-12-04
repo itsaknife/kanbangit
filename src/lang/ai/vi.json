@@ -1,4 +1,10 @@
 {
+  "settingsTitle": "Phát hiện Issue trùng lặp",
+  "duplicateSettingLabel": "Cảnh báo Issue trùng lặp",
+  "duplicateSettingDescription": "Kiểm tra Issue mới có trùng trong Project hay không. Tắt sẽ dừng kiểm tra trùng và tạo embedding nền; không ảnh hưởng báo cáo tiến độ. Khi bật, Project vẫn phải đáp ứng chính sách dữ liệu AI của hệ thống; embedding còn thiếu được chuẩn bị ở nền.",
+  "duplicateSettingEnabled": "Đang bật cảnh báo Issue trùng",
+  "duplicateSettingDisabled": "Đã tắt cảnh báo Issue trùng",
+  "savingSettings": "Đang lưu cài đặt…",
   "noReportsYetSelectGenerateReportTo": "Chưa có báo cáo nào. Bấm \"Tạo báo cáo mới\" để AI tổng hợp tiến độ của nhóm.",
   "noReportsYetTheProjectOwnerCan": "Chưa có báo cáo nào. Owner của repository sẽ tạo báo cáo.",
   "aiProgressReport": "Báo cáo tiến độ (Tạo bởi trợ lý AI)",

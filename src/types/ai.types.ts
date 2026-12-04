@@ -29,6 +29,8 @@ export interface DuplicateCandidate {
 }
 
 export interface DuplicateCheckResult {
+  skipped?: boolean;
+  reason?: "DISABLED";
   isDuplicate: boolean;
   candidates: DuplicateCandidate[];
 }

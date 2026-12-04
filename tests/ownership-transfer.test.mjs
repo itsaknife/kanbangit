@@ -22,6 +22,8 @@ function load(file, mocks) {
       if (name === "@/components/notifications/NotificationPreferences")
         return { NotificationPreferences: "NotificationPreferences" };
       if (name === "./GithubSyncSettings") return { GithubSyncSettings: "GithubSyncSettings" };
+      if (name === "./DuplicateDetectionSettings")
+        return { DuplicateDetectionSettings: "DuplicateDetectionSettings" };
       if (name === "@/constants") return { ROUTES: { workspace: "/workspace" } };
       return require(name);
     },
@@ -354,59 +356,70 @@ test("saving multiple member permissions makes one API request and retains confi
 });
 
 test("Project Settings has an Owner-only transfer entry and matching danger-outline deletion", () => {
-  for (const canManage of [true, false]) {
-    const render = mount("src/components/repositories/ProjectSettings.tsx", "ProjectSettings", {
-      "next/navigation": { useRouter: () => ({}) },
-      "@/hooks": {
-        useRepoId: () => "project",
-        useRepository: () => ({
-          repository: { displayName: "Internal name", canManage, providerType: "GITHUB" },
-        }),
-      },
-      "@/stores/repositories.store": { useRepositoriesStore: (select) => select({}) },
-      "@/utils": { getErrorMessage: String },
-      "./TransferOwnershipModal": { TransferOwnershipModal: "TransferOwnershipModal" },
-    });
-    const nodes = () => elements(render());
-    const entry = nodes().find(
-      (node) => node.type === "Button" && node.props.children?.includes("Chuyển quyền Owner"),
-    );
-    assert.equal(!!entry, canManage);
-    assert.equal(
-      nodes().some((node) => node.type === "NotificationPreferences"),
-      !canManage,
-    );
-    if (!canManage) {
-      assert.ok(
-        !nodes().some((node) =>
-          ["Input", "GithubSyncSettings", "TransferOwnershipModal", "Modal"].includes(node.type),
-        ),
+  for (const providerType of ["GITHUB", "KANBANGIT"])
+    for (const canManage of [true, false]) {
+      const render = mount("src/components/repositories/ProjectSettings.tsx", "ProjectSettings", {
+        "next/navigation": { useRouter: () => ({}) },
+        "@/hooks": {
+          useRepoId: () => "project",
+          useRepository: () => ({
+            repository: { displayName: "Internal name", canManage, providerType },
+          }),
+        },
+        "@/stores/repositories.store": { useRepositoriesStore: (select) => select({}) },
+        "@/utils": { getErrorMessage: String },
+        "./TransferOwnershipModal": { TransferOwnershipModal: "TransferOwnershipModal" },
+      });
+      const nodes = () => elements(render());
+      const entry = nodes().find(
+        (node) => node.type === "Button" && node.props.children?.includes("Chuyển quyền Owner"),
       );
-    }
-    if (entry) {
-      assert.equal(entry.props.variant, "danger-outline");
-      const deletion = nodes().find(
-        (node) => node.type === "Button" && node.props.children?.includes("Xóa Project"),
-      );
-      assert.equal(deletion.props.variant, "danger-outline");
-      entry.props.onClick();
-      // GitHub settings and the opened transfer modal are keyed siblings.
-      // Checking each parent's children catches the React duplicate-key regression.
-      for (const node of nodes()) {
-        const children = Array.isArray(node.props.children) ? node.props.children : [];
-        const keys = children.filter((child) => child?.key != null).map((child) => child.key);
-        assert.equal(new Set(keys).size, keys.length, "Sibling keys must be unique");
-      }
-      const modal = nodes().find((node) => node.type === "TransferOwnershipModal");
-      assert.equal(modal.props.projectName, "Internal name");
-      assert.equal(modal.props.initialMemberId, undefined);
-      modal.props.onClose();
+      assert.equal(!!entry, canManage);
       assert.equal(
-        nodes().some((node) => node.type === "TransferOwnershipModal"),
-        false,
+        nodes().some((node) => node.type === "DuplicateDetectionSettings"),
+        canManage,
       );
+      assert.equal(
+        nodes().some((node) => node.type === "NotificationPreferences"),
+        !canManage,
+      );
+      if (!canManage) {
+        assert.ok(
+          !nodes().some((node) =>
+            [
+              "Input",
+              "GithubSyncSettings",
+              "DuplicateDetectionSettings",
+              "TransferOwnershipModal",
+              "Modal",
+            ].includes(node.type),
+          ),
+        );
+      }
+      if (entry) {
+        assert.equal(entry.props.variant, "danger-outline");
+        const deletion = nodes().find(
+          (node) => node.type === "Button" && node.props.children?.includes("Xóa Project"),
+        );
+        assert.equal(deletion.props.variant, "danger-outline");
+        entry.props.onClick();
+        // GitHub settings and the opened transfer modal are keyed siblings.
+        // Checking each parent's children catches the React duplicate-key regression.
+        for (const node of nodes()) {
+          const children = Array.isArray(node.props.children) ? node.props.children : [];
+          const keys = children.filter((child) => child?.key != null).map((child) => child.key);
+          assert.equal(new Set(keys).size, keys.length, "Sibling keys must be unique");
+        }
+        const modal = nodes().find((node) => node.type === "TransferOwnershipModal");
+        assert.equal(modal.props.projectName, "Internal name");
+        assert.equal(modal.props.initialMemberId, undefined);
+        modal.props.onClose();
+        assert.equal(
+          nodes().some((node) => node.type === "TransferOwnershipModal"),
+          false,
+        );
+      }
     }
-  }
 });
 
 test("transfer service/store forwards confirmation, blocks duplicate submits and revokes cached ownership after success", async () => {

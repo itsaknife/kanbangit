@@ -52,6 +52,150 @@ function elements(node) {
   if (Array.isArray(node)) return node.flatMap(elements);
   return node?.props ? [node, ...elements(node.props.children)] : [];
 }
+
+test("duplicate detection setting waits for save, blocks double-clicks and keeps errors", async () => {
+  const calls = [];
+  let settle;
+  const render = mount(
+    "src/components/repositories/DuplicateDetectionSettings.tsx",
+    "DuplicateDetectionSettings",
+    {
+      "@/stores/repositories.store": {
+        useRepositoriesStore: (select) =>
+          select({
+            setDuplicateDetection: (...args) => {
+              calls.push(args);
+              return new Promise((resolve, reject) => {
+                settle = { resolve, reject };
+              });
+            },
+          }),
+      },
+    },
+  );
+  const props = { projectId: "project", enabled: true };
+  const checkbox = () => elements(render(props)).find((n) => n.type === "Checkbox");
+  const change = checkbox().props.onCheckedChange;
+  const pending = change(false);
+  await change(false);
+  assert.deepEqual(calls, [["project", false]]);
+  assert.equal(checkbox().props.checked, true);
+  assert.equal(checkbox().props.disabled, true);
+  settle.reject(Error("Forbidden"));
+  await pending;
+  assert.equal(checkbox().props.disabled, false);
+  assert.equal(checkbox().props.checked, true);
+  assert.equal(
+    elements(render(props)).find((n) => n.type === "ErrorMessage").props.message,
+    "Forbidden",
+  );
+  const retry = checkbox().props.onCheckedChange(false);
+  settle.resolve();
+  await retry;
+  props.enabled = false;
+  assert.equal(checkbox().props.checked, false);
+  assert.equal(
+    elements(render(props)).find((n) => n.type === "ErrorMessage"),
+    undefined,
+  );
+});
+
+test("duplicate setting service/store merge only the confirmed flag and preserve other Project settings", async () => {
+  const calls = [];
+  let settle;
+  const { repositoryService } = load("src/services/repository.service.ts", {
+    "./http": {
+      http: {
+        patch: (...args) => {
+          calls.push(args);
+          return new Promise((resolve, reject) => {
+            settle = { resolve, reject };
+          });
+        },
+      },
+    },
+  });
+  const { useRepositoriesStore: store } = load("src/stores/repositories.store.ts", {
+    "@/services": { repositoryService },
+    "@/utils": { getErrorMessage: String },
+  });
+  const project = {
+    id: "project",
+    aiDuplicateDetectionEnabled: true,
+    githubSyncEnabled: false,
+    canManage: true,
+    displayName: "Name",
+  };
+  store.setState({
+    repositories: [project],
+    details: { project: { data: project, loaded: true } },
+  });
+  const pending = store.getState().setDuplicateDetection("project", false);
+  assert.equal(store.getState().details.project.data.aiDuplicateDetectionEnabled, true);
+  settle.reject(Error("Offline"));
+  await assert.rejects(pending, /Offline/);
+  assert.deepEqual(store.getState().details.project.data, project);
+  const retry = store.getState().setDuplicateDetection("project", false);
+  settle.resolve({ aiDuplicateDetectionEnabled: false });
+  await retry;
+  assert.deepEqual(store.getState().details.project.data, {
+    ...project,
+    aiDuplicateDetectionEnabled: false,
+  });
+  assert.deepEqual(calls[0], ["/projects/project/ai/duplicate-detection", { enabled: false }]);
+});
+
+test("duplicate hook skips the API and clears warnings when the Project setting is off", async () => {
+  let enabled = false,
+    checks = 0,
+    resets = 0;
+  const { useDuplicateCheck } = load("src/hooks/useDuplicateCheck.ts", {
+    react: {
+      useId: () => "scope",
+      useEffect: (fn) => {
+        fn();
+      },
+    },
+    "./useRepository": {
+      useRepository: () => ({ repository: { aiDuplicateDetectionEnabled: enabled }, reload() {} }),
+    },
+    "./useRepoRoom": { useRepoRoom() {} },
+    "./useCollaborationRefresh": { useCollaborationRefresh() {} },
+    "@/stores/ai.store": {
+      aiDraftKey: () => "draft",
+      useAiStore: (select) =>
+        select({
+          drafts: {
+            draft: {
+              checking: true,
+              result: { isDuplicate: true, candidates: [{ issueId: "old" }] },
+            },
+          },
+          check: async () => {
+            checks++;
+            return { isDuplicate: false, candidates: [] };
+          },
+          reset: () => {
+            resets++;
+          },
+        }),
+    },
+  });
+  const off = useDuplicateCheck("project");
+  assert.equal(off.result, null);
+  assert.equal(off.checking, false);
+  assert.deepEqual(await off.check({ title: "Draft" }), {
+    isDuplicate: false,
+    candidates: [],
+    skipped: true,
+    reason: "DISABLED",
+  });
+  assert.equal(checks, 0);
+  assert.equal(resets, 1);
+  enabled = true;
+  await useDuplicateCheck("project").check({ title: "Draft" });
+  assert.equal(checks, 1);
+});
 test("GitHub sync checkbox waits for API confirmation, prevents duplicate submits and retains errors", async () => {
   const calls = [];
   let settle;

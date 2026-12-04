@@ -11,6 +11,7 @@ import { TransferOwnershipModal } from "./TransferOwnershipModal";
 import Link from "next/link";
 import { NotificationPreferences } from "@/components/notifications/NotificationPreferences";
 import { GithubSyncSettings } from "./GithubSyncSettings";
+import { DuplicateDetectionSettings } from "./DuplicateDetectionSettings";
 import { ROUTES } from "@/constants";
 
 export function ProjectSettings({
@@ -127,6 +128,11 @@ export function ProjectSettings({
             />
           )}
           {error && !open && <ErrorMessage message={t(error)} />}
+          <DuplicateDetectionSettings
+            key={`duplicate-detection:${id}`}
+            projectId={id}
+            enabled={repository.aiDuplicateDetectionEnabled !== false}
+          />
           {repository.canManage && (
             <section className="space-y-3 border-t pt-6">
               <h2 className="text-sm font-semibold text-destructive">
