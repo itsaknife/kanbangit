@@ -1,13 +1,15 @@
 import type { Repository, IssueAssignee } from "@/types";
 import { http } from "./http";
-import type { CreateRepositoryPayload, RepositoryMember } from "@/types/repository.types";
+import type {
+  CreateRepositoryPayload,
+  RepositoryMember,
+  IssueDeletePermissionChange,
+} from "@/types/repository.types";
 import type { AvailableRepository } from "@/types/repository.types";
 
 export const repositoryService = {
-  setIssueDeletePermission: (id: string, memberId: string, canDeleteIssues: boolean) =>
-    http.patch<RepositoryMember[]>(`/projects/${id}/members/${memberId}/permissions`, {
-      canDeleteIssues,
-    }),
+  setIssueDeletePermissions: (id: string, changes: IssueDeletePermissionChange[]) =>
+    http.patch<RepositoryMember[]>(`/projects/${id}/members/permissions`, { changes }),
   setGithubSync: (id: string, enabled: boolean) =>
     http.patch<Repository>(`/projects/${id}/github-sync`, { enabled }),
   rename: (id: string, name: string) => http.patch<Repository>(`/projects/${id}`, { name }),

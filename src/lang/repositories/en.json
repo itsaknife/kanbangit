@@ -1,4 +1,5 @@
 {
+  "pendingPermissionChanges": "Unsaved permission changes: {count}",
   "allowIssueDeletion": "Allow issue deletion",
   "workspaceTitle": "Workspace",
   "pageTitle": "Workspace",

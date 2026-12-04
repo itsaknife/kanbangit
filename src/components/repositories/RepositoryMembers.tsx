@@ -40,7 +40,11 @@ export function RepositoryMembers() {
   const sync = useMembersStore((s) => s.sync);
   const remove = useMembersStore((s) => s.remove);
   const leave = useMembersStore((s) => s.leave);
-  const setIssueDeletePermission = useMembersStore((s) => s.setIssueDeletePermission);
+  const savePermissions = useMembersStore((s) => s.setIssueDeletePermissions);
+  const [permissionDrafts, setPermissionDrafts] = useState<{
+    projectId: string;
+    values: Record<string, boolean>;
+  }>({ projectId: id, values: {} });
   const [inviteOpen, setInviteOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("ALL");
@@ -64,6 +68,19 @@ export function RepositoryMembers() {
   const [now, setNow] = useState(() => Date.now());
   const local = repository?.providerType === "KANBANGIT";
   const canManage = repository?.canManage === true && state?.canManage === true;
+  const draftValues = permissionDrafts.projectId === id ? permissionDrafts.values : {};
+  const permissionChanges = canManage
+    ? (state?.members ?? [])
+        .filter(
+          (member) =>
+            member.isActive &&
+            member.role === "MEMBER" &&
+            member.userId &&
+            Object.hasOwn(draftValues, member.id) &&
+            draftValues[member.id] !== (member.canDeleteIssues === true),
+        )
+        .map((member) => ({ memberId: member.id, canDeleteIssues: draftValues[member.id] }))
+    : [];
   const current = state?.members.find((m) => m.userId === user?.id && m.isActive);
   const filtered = filterMembers(state?.members ?? [], search, role, status);
   const showInvitations = local && canManage;
@@ -260,14 +277,25 @@ export function RepositoryMembers() {
                   </td>
                   <td className="px-4 py-4 text-right">
                     {canManage && member.isActive && member.role !== "OWNER" && (
-                      <div className="flex justify-end gap-1 whitespace-nowrap">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         {member.userId && (
-                          <label className="mr-3 inline-flex items-center gap-2 text-xs">
+                          <label
+                            htmlFor={`issue-delete-${member.id}`}
+                            className={`mr-2 inline-flex min-h-9 cursor-pointer items-center gap-2.5 whitespace-nowrap text-xs ${state.busy ? "cursor-wait opacity-70" : ""}`}
+                          >
                             <Checkbox
-                              checked={member.canDeleteIssues === true}
+                              id={`issue-delete-${member.id}`}
+                              variant="setting"
+                              checked={draftValues[member.id] ?? member.canDeleteIssues === true}
                               disabled={state.busy}
                               onCheckedChange={(checked) => {
-                                void setIssueDeletePermission(id, member.id, checked);
+                                setPermissionDrafts((current) => ({
+                                  projectId: id,
+                                  values: {
+                                    ...(current.projectId === id ? current.values : {}),
+                                    [member.id]: checked,
+                                  },
+                                }));
                               }}
                             />
                             {t("repositories.allowIssueDeletion")}
@@ -365,6 +393,34 @@ export function RepositoryMembers() {
           })}
         </div>
       </div>
+      {permissionChanges.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <span role="status" className="mr-auto text-xs text-muted-foreground">
+            {t("repositories.pendingPermissionChanges", { count: permissionChanges.length })}
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={state?.busy}
+            onClick={() => setPermissionDrafts({ projectId: id, values: {} })}
+          >
+            {t("common.cancel")}
+          </Button>
+          <Button
+            size="sm"
+            loading={state?.busy}
+            onClick={async () => {
+              if (state?.busy) return;
+              if (await savePermissions(id, permissionChanges))
+                setPermissionDrafts((current) =>
+                  current.projectId === id ? { projectId: id, values: {} } : current,
+                );
+            }}
+          >
+            {t("common.saveChanges")}
+          </Button>
+        </div>
+      )}
       <Modal
         size="sm"
         open={!!revoking && showInvitations}

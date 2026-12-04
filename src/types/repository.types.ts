@@ -32,6 +32,10 @@ export interface CreateRepositoryPayload {
   providerType?: "GITHUB" | "KANBANGIT";
 }
 
+export interface IssueDeletePermissionChange {
+  memberId: string;
+  canDeleteIssues: boolean;
+}
 export interface RepositoryMember {
   canDeleteIssues?: boolean;
   id: string;

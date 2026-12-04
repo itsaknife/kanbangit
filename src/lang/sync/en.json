@@ -1,4 +1,8 @@
 {
+  "settings": "Sync settings",
+  "savingSettings": "Saving settings…",
+  "outboundEnabled": "Sync to GitHub is enabled",
+  "outboundDisabled": "Sync to GitHub is paused",
   "outboundTitle": "Sync issues to GitHub",
   "outboundDescription": "When paused, changes stay in KanbanGit and wait in the queue. Enabling resumes pending work. Incoming GitHub webhooks continue normally. Jobs already started may finish.",
   "outboundPaused": "Sync to GitHub is paused. Pending changes are retained.",
