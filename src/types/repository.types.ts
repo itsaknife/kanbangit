@@ -16,6 +16,7 @@ export interface Repository {
   canManage: boolean;
   canDeleteIssues?: boolean;
   githubSyncEnabled?: boolean;
+  aiDuplicateDetectionEnabled?: boolean;
 }
 
 export interface AvailableRepository {

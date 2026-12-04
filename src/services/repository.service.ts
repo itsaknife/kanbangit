@@ -8,6 +8,10 @@ import type {
 import type { AvailableRepository } from "@/types/repository.types";
 
 export const repositoryService = {
+  setDuplicateDetection: (id: string, enabled: boolean) =>
+    http.patch<{ aiDuplicateDetectionEnabled: boolean }>(`/projects/${id}/ai/duplicate-detection`, {
+      enabled,
+    }),
   setIssueDeletePermissions: (id: string, changes: IssueDeletePermissionChange[]) =>
     http.patch<RepositoryMember[]>(`/projects/${id}/members/permissions`, { changes }),
   setGithubSync: (id: string, enabled: boolean) =>

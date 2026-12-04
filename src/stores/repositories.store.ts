@@ -6,6 +6,7 @@ import type { CreateRepositoryPayload } from "@/types/repository.types";
 import type { AvailableRepository } from "@/types/repository.types";
 import { getErrorMessage } from "@/utils";
 interface RepositoriesStore {
+  setDuplicateDetection: (id: string, enabled: boolean) => Promise<void>;
   setGithubSync: (id: string, enabled: boolean) => Promise<void>;
   renameProject: (id: string, name: string) => Promise<void>;
   removeProject: (id: string, confirmation: string) => Promise<void>;
@@ -30,6 +31,30 @@ interface RepositoriesStore {
 }
 const detailVersions = new Map<string, number>();
 export const useRepositoriesStore = create<RepositoriesStore>((set) => ({
+  setDuplicateDetection: async (id, enabled) => {
+    const data = await repositoryService.setDuplicateDetection(id, enabled);
+    set((s) => {
+      const entry = s.details[id];
+      if (entry?.data) detailVersions.set(id, (detailVersions.get(id) ?? 0) + 1);
+      return {
+        repositories: s.repositories.map((project) =>
+          project.id === id ? { ...project, ...data } : project,
+        ),
+        details: entry?.data
+          ? {
+              ...s.details,
+              [id]: {
+                ...entry,
+                data: { ...entry.data, ...data },
+                loading: false,
+                loaded: true,
+                error: null,
+              },
+            }
+          : s.details,
+      };
+    });
+  },
   setGithubSync: async (id, enabled) => {
     const data = await repositoryService.setGithubSync(id, enabled);
     detailVersions.set(id, (detailVersions.get(id) ?? 0) + 1);

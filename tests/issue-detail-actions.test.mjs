@@ -72,6 +72,8 @@ function mount(file, exportName, mocks) {
       if (name === "@/components/notifications/NotificationPreferences")
         return { NotificationPreferences: "NotificationPreferences" };
       if (name === "./GithubSyncSettings") return { GithubSyncSettings: "GithubSyncSettings" };
+      if (name === "./DuplicateDetectionSettings")
+        return { DuplicateDetectionSettings: "DuplicateDetectionSettings" };
       if (name === "@/hooks/useCollaborationRefresh") return { useCollaborationRefresh: () => {} };
       if (Object.hasOwn(mocks, name)) return mocks[name];
       if (name === "@/constants") return { ROUTES: { workspace: "/workspace" } };
