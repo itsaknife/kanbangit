@@ -1,4 +1,8 @@
 {
+  "settings": "Cài đặt đồng bộ",
+  "savingSettings": "Đang lưu cài đặt…",
+  "outboundEnabled": "Đang bật đồng bộ lên GitHub",
+  "outboundDisabled": "Đã tạm dừng đồng bộ lên GitHub",
   "outboundTitle": "Đồng bộ Issue lên GitHub",
   "outboundDescription": "Khi tạm dừng, thay đổi vẫn lưu trong KanbanGit và chờ trong hàng đợi. Bật lại để tiếp tục xử lý. Webhook từ GitHub vẫn hoạt động bình thường. Tác vụ đã bắt đầu có thể hoàn tất.",
   "outboundPaused": "Đang tạm dừng đồng bộ lên GitHub. Các thay đổi đang chờ được giữ lại.",

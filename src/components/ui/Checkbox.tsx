@@ -8,6 +8,7 @@ export function Checkbox({
   className,
   id,
   disabled,
+  variant = "default",
   "aria-label": ariaLabel,
 }: {
   checked?: boolean;
@@ -15,6 +16,7 @@ export function Checkbox({
   className?: string;
   id?: string;
   disabled?: boolean;
+  variant?: "default" | "setting";
   "aria-label"?: string;
 }) {
   return (
@@ -25,7 +27,10 @@ export function Checkbox({
       checked={checked}
       onCheckedChange={(value) => onCheckedChange?.(value === true)}
       className={cn(
-        "peer h-4 w-4 shrink-0 rounded-sm border border-input bg-background shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+        "peer shrink-0 shadow-sm focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+        variant === "setting"
+          ? "size-[18px] rounded border border-zinc-400 bg-white text-zinc-950 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:border-zinc-300"
+          : "h-4 w-4 rounded-sm border border-input bg-background focus-visible:ring-ring data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
         className,
       )}
     >

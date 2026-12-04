@@ -164,8 +164,9 @@ test("transfer modal requires eligible successor and exact current project name,
   }
 });
 
-test("Team opens the shared confirmation for its selected member without transferring immediately", () => {
+test("Team stages member permissions until Save and opens transfer confirmation separately", async () => {
   const calls = [];
+  let saveSucceeds = false;
   const render = mount("src/components/repositories/RepositoryMembers.tsx", "RepositoryMembers", {
     "next/navigation": { useRouter: () => ({}) },
     "@/hooks": {
@@ -188,13 +189,17 @@ test("Team opens the shared confirmation for its selected member without transfe
               members: [
                 { ...owner, displayName: "Owner display name" },
                 { ...successor, displayName: "Member display name", email: "private@example.test" },
+                { ...successor, id: "member2", userId: "second", canDeleteIssues: true },
               ],
               canManage: true,
             },
           },
           fetch() {},
           transfer: () => calls.push("transfer"),
-          setIssueDeletePermission: (...args) => calls.push(args),
+          setIssueDeletePermissions: async (...args) => {
+            calls.push(args);
+            return saveSucceeds;
+          },
         }),
     },
     "@/stores/invitations.store": { useInvitationsStore: (select) => select({ byProject: {} }) },
@@ -231,14 +236,60 @@ test("Team opens the shared confirmation for its selected member without transfe
   assert.ok(paragraphs.some((node) => text(node) === "@successor"));
   assert.ok(!paragraphs.some((node) => text(node).includes("private@example.test")));
   const grants = nodes().filter((node) => node.type === "Checkbox");
-  assert.equal(grants.length, 1);
+  assert.equal(grants.length, 2);
   assert.equal(grants[0].props.checked, false);
   grants[0].props.onCheckedChange(true);
-  grants[0].props.onCheckedChange(false);
+  assert.deepEqual(calls, []);
+  const save = () =>
+    nodes().find((node) => node.type === "Button" && node.props.children === "Lưu thay đổi");
+  assert.ok(save());
+  nodes()
+    .filter((node) => node.type === "Checkbox")[0]
+    .props.onCheckedChange(false);
+  assert.equal(save(), undefined);
+  nodes()
+    .filter((node) => node.type === "Checkbox")[0]
+    .props.onCheckedChange(true);
+  nodes()
+    .filter((node) => node.type === "Checkbox")[1]
+    .props.onCheckedChange(false);
+  assert.deepEqual(calls, []);
+  await save().props.onClick();
   assert.deepEqual(calls, [
-    ["project", "member", true],
-    ["project", "member", false],
+    [
+      "project",
+      [
+        { memberId: "member", canDeleteIssues: true },
+        { memberId: "member2", canDeleteIssues: false },
+      ],
+    ],
   ]);
+  assert.ok(save());
+  assert.deepEqual(
+    nodes()
+      .filter((node) => node.type === "Checkbox")
+      .map((node) => node.props.checked),
+    [true, false],
+  );
+  nodes()
+    .find((node) => node.type === "Button" && node.props.children === "Hủy")
+    .props.onClick();
+  assert.equal(save(), undefined);
+  assert.deepEqual(
+    nodes()
+      .filter((node) => node.type === "Checkbox")
+      .map((node) => node.props.checked),
+    [false, true],
+  );
+  nodes()
+    .filter((node) => node.type === "Checkbox")[0]
+    .props.onCheckedChange(true);
+  nodes()
+    .filter((node) => node.type === "Checkbox")[1]
+    .props.onCheckedChange(false);
+  saveSucceeds = true;
+  await save().props.onClick();
+  assert.equal(save(), undefined);
   calls.length = 0;
   nodes()
     .find((node) => node.type === "Button" && node.props.children === "Chuyển quyền Owner")
@@ -248,6 +299,58 @@ test("Team opens the shared confirmation for its selected member without transfe
   assert.equal(modal.props.projectName, "Internal name");
   assert.equal(modal.props.initialMemberId, "member");
   assert.deepEqual(calls, []);
+});
+
+test("saving multiple member permissions makes one API request and retains confirmed state on failure", async () => {
+  const calls = [];
+  let settle;
+  const { repositoryService } = load("src/services/repository.service.ts", {
+    "./http": {
+      http: {
+        patch: (...args) => {
+          calls.push(args);
+          return new Promise((resolve, reject) => {
+            settle = { resolve, reject };
+          });
+        },
+      },
+    },
+  });
+  const { useMembersStore: store } = load("src/stores/members.store.ts", {
+    "@/services": { repositoryService },
+    "@/services/invitation.service": {},
+    "./repositories.store": {},
+    "@/utils": { getErrorMessage: (error) => error.message },
+  });
+  const members = [
+    { ...successor, canDeleteIssues: false },
+    { ...successor, id: "member2", canDeleteIssues: true },
+  ];
+  store.setState({ byRepository: { project: { members, canManage: true, busy: false } } });
+  const changes = [
+    { memberId: "member", canDeleteIssues: true },
+    { memberId: "member2", canDeleteIssues: false },
+  ];
+  const request = store.getState().setIssueDeletePermissions("project", changes);
+  assert.equal(await store.getState().setIssueDeletePermissions("project", changes), false);
+  assert.deepEqual(calls, [["/projects/project/members/permissions", { changes }]]);
+  assert.deepEqual(store.getState().byRepository.project.members, members);
+  settle.reject(Error("Member no longer active"));
+  assert.equal(await request, false);
+  assert.deepEqual(store.getState().byRepository.project.members, members);
+  assert.equal(store.getState().byRepository.project.error, "Member no longer active");
+  const retry = store.getState().setIssueDeletePermissions("project", changes);
+  settle.resolve(
+    members.map((member) => ({ ...member, canDeleteIssues: !member.canDeleteIssues })),
+  );
+  assert.equal(await retry, true);
+  assert.deepEqual(
+    store.getState().byRepository.project.members.map((member) => member.canDeleteIssues),
+    [true, false],
+  );
+  assert.equal(store.getState().byRepository.project.busy, false);
+  assert.equal(store.getState().byRepository.project.error, null);
+  assert.equal(calls.length, 2);
 });
 
 test("Project Settings has an Owner-only transfer entry and matching danger-outline deletion", () => {

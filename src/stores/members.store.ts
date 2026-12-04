@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { repositoryService } from "@/services";
 import { invitationService } from "@/services/invitation.service";
 import { useRepositoriesStore } from "./repositories.store";
-import type { RepositoryMember } from "@/types/repository.types";
+import type { RepositoryMember, IssueDeletePermissionChange } from "@/types/repository.types";
 import { getErrorMessage } from "@/utils";
 interface Entry {
   members: RepositoryMember[];
@@ -13,7 +13,10 @@ interface Entry {
   error: string | null;
 }
 interface Store {
-  setIssueDeletePermission: (id: string, memberId: string, enabled: boolean) => Promise<boolean>;
+  setIssueDeletePermissions: (
+    id: string,
+    changes: IssueDeletePermissionChange[],
+  ) => Promise<boolean>;
   byRepository: Record<string, Entry>;
   fetch: (id: string) => Promise<void>;
   sync: (id: string) => Promise<void>;
@@ -57,8 +60,21 @@ export const useMembersStore = create<Store>((set, get) => {
   };
   return {
     byRepository: {},
-    setIssueDeletePermission: (id, memberId, enabled) =>
-      mutate(id, () => repositoryService.setIssueDeletePermission(id, memberId, enabled)),
+    setIssueDeletePermissions: async (id, changes) => {
+      if (get().byRepository[id]?.busy || !changes.length) return false;
+      update(id, { busy: true, error: null });
+      try {
+        const members = await repositoryService.setIssueDeletePermissions(id, changes);
+        versions.set(id, (versions.get(id) ?? 0) + 1);
+        update(id, { members, loading: false, error: null });
+        return true;
+      } catch (error) {
+        update(id, { error: getErrorMessage(error) });
+        return false;
+      } finally {
+        update(id, { busy: false });
+      }
+    },
     add: (id, userId) => mutate(id, () => invitationService.addMember(id, userId)),
     remove: (id, memberId) => mutate(id, () => invitationService.removeMember(id, memberId)),
     leave: (id) => mutate(id, () => invitationService.leave(id), true),

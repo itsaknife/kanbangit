@@ -21,11 +21,13 @@ export function SyncQueue() {
   const load = useSyncStore((s) => s.loadQueue),
     retry = useSyncStore((s) => s.retry);
   const busy = useSyncStore((s) => s.busy[repoId]);
+  const paused = (entry?.data?.githubSyncEnabled ?? repository?.githubSyncEnabled) === false;
   const reload = useCallback(() => {
     if (repository?.canManage && repository.providerType === "GITHUB") void load(repoId, page);
   }, [repository, load, repoId, page]);
   useSyncRefresh(repoId, reload);
   const runRetry = async (issueId?: string) => {
+    if (paused || busy) return;
     setActionError(null);
     setNotice("");
     try {
@@ -51,21 +53,22 @@ export function SyncQueue() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Link
+            href={`/projects/${repoId}/settings#github-sync`}
+            className="inline-flex items-center px-2 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {t("sync.settings")}
+          </Link>
           <Button variant="secondary" size="sm" onClick={reload} disabled={entry?.loading}>
             {t("sync.refresh")}
           </Button>
-          <Button
-            size="sm"
-            loading={busy}
-            disabled={repository.githubSyncEnabled === false}
-            onClick={() => void runRetry()}
-          >
+          <Button size="sm" loading={busy} disabled={paused} onClick={() => void runRetry()}>
             {!busy && <RefreshCw aria-hidden className="h-4 w-4" />}
             {t("sync.retryIssuesRequiringAttention")}
           </Button>
         </div>
       </header>
-      {repository.githubSyncEnabled === false && (
+      {paused && (
         <p role="status" className="text-sm text-amber-600 dark:text-amber-400">
           {t("sync.outboundPaused")}
         </p>
@@ -140,7 +143,7 @@ export function SyncQueue() {
                           <Button
                             variant="secondary"
                             size="sm"
-                            disabled={busy || repository.githubSyncEnabled === false}
+                            disabled={busy || paused}
                             onClick={() => void runRetry(row.issueId)}
                           >
                             {t("common.retryAction")}
