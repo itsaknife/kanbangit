@@ -7,6 +7,7 @@ import { Button, Modal } from "@/components/ui";
 import { useCommentsStore } from "@/stores/comments.store";
 import type { Attachment } from "@/types/collaboration.types";
 import { getErrorMessage } from "@/utils";
+import { CommentFilePicker } from "./CommentFilePicker";
 export function CommentAttachments({
   repoId,
   commentId,
@@ -110,34 +111,24 @@ export function CommentAttachments({
         </div>
       ))}
       {canEdit && (
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent">
-          <Paperclip className="h-3.5 w-3.5" />
-          {t("comments.attachImagesOrSourceFilesUpTo")}
-          <input
-            type="file"
-            multiple
-            disabled={pending || busy}
-            className="sr-only"
-            onChange={async (e) => {
-              const files = [...(e.target.files ?? [])];
-              e.target.value = "";
-              setError(null);
-              setPending(true);
-              try {
-                for (const file of files) {
-                  if (file.size > 2 * 1024 * 1024 || !file.size)
-                    throw new Error("comments.filesMustNotBeEmptyAndMust");
-                  await upload(repoId, commentId, file);
-                }
-              } catch (err) {
-                setError(getErrorMessage(err));
-              } finally {
-                setPending(false);
-                await onChange();
+        <CommentFilePicker
+          files={[]}
+          disabled={pending || busy}
+          onChange={async (files) => {
+            setError(null);
+            setPending(true);
+            try {
+              for (const file of files) {
+                await upload(repoId, commentId, file);
               }
-            }}
-          />
-        </label>
+            } catch (err) {
+              setError(getErrorMessage(err));
+            } finally {
+              setPending(false);
+              await onChange();
+            }
+          }}
+        />
       )}
       {error && (
         <p role="alert" className="text-xs text-destructive">

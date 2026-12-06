@@ -17,6 +17,7 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
     busy = useCommentsStore((s) => s.busy);
   const load = useCommentsStore((s) => s.load),
     save = useCommentsStore((s) => s.save),
+    submitWithFiles = useCommentsStore((s) => s.submitWithFiles),
     remove = useCommentsStore((s) => s.remove);
   const members = useMembersStore((s) => s.byRepository[repoId]?.members),
     loadMembers = useMembersStore((s) => s.fetch);
@@ -123,12 +124,13 @@ export function IssueComments({ repoId, issueId }: { repoId: string; issueId: st
         </article>
       ))}
       <CommentComposer
+        key={`${repoId}:${issueId}`}
+        attachmentsEnabled
         members={members ?? []}
         busy={busy}
-        onSave={async (content) => {
-          await save(repoId, issueId, content);
-          await load(repoId, issueId);
-        }}
+        onSave={(content, files, commentId) =>
+          submitWithFiles(repoId, issueId, content, files, commentId)
+        }
       />
       {deleting && (
         <Modal

@@ -71,6 +71,11 @@ export interface Comment {
   canEdit: boolean;
   canDelete: boolean;
 }
+export interface CommentSubmissionResult {
+  commentId: string;
+  remainingFiles: File[];
+  uploadError: string | null;
+}
 export interface MentionNotification {
   id: string;
   repositoryId: string;

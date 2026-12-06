@@ -1,4 +1,11 @@
 {
+  "attachFiles": "Attach files",
+  "insertLink": "Insert link",
+  "pendingAttachments": "Files to attach",
+  "removePendingFile": "Remove {value0}",
+  "unsupportedFileType": "Choose a supported image, text or source code file.",
+  "finishComment": "Finish comment",
+  "commentSavedUploadsPending": "Your comment was saved. Some files could not be uploaded; finish the comment to retry the remaining files.",
   "download": "Download {value0}",
   "delete": "Delete {value0}",
   "attachImagesOrSourceFilesUpTo": "Attach images or source files · up to 2 MB per file",

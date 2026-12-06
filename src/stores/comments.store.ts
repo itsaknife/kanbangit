@@ -1,7 +1,8 @@
 "use client";
 import { create } from "zustand";
 import { commentService } from "@/services/comment.service";
-import type { Comment } from "@/types/collaboration.types";
+import type { Comment, CommentSubmissionResult } from "@/types/collaboration.types";
+import { validateCommentFiles } from "@/utils/commentAttachments";
 import { getErrorMessage } from "@/utils";
 interface Entry {
   data: Comment[];
@@ -13,6 +14,13 @@ interface Store {
   busy: boolean;
   load: (repoId: string, issueId: string) => Promise<void>;
   save: (repoId: string, issueId: string, content: string, id?: string) => Promise<Comment>;
+  submitWithFiles: (
+    repoId: string,
+    issueId: string,
+    content: string,
+    files: File[],
+    id?: string,
+  ) => Promise<CommentSubmissionResult>;
   remove: (repoId: string, id: string) => Promise<void>;
   upload: (repoId: string, id: string, file: File) => Promise<void>;
   removeAttachment: (repoId: string, id: string) => Promise<void>;
@@ -52,6 +60,33 @@ export const useCommentsStore = create<Store>((set, get) => {
           ? commentService.update(repoId, id, content)
           : commentService.create(repoId, issueId, content),
       ),
+    submitWithFiles: (repoId, issueId, content, files, id) =>
+      mutation(async () => {
+        validateCommentFiles(files);
+        const comment = id
+          ? await commentService.update(repoId, id, content)
+          : await commentService.create(repoId, issueId, content);
+        let result: CommentSubmissionResult = {
+          commentId: comment.id,
+          remainingFiles: [],
+          uploadError: null,
+        };
+        for (let index = 0; index < files.length; index++) {
+          try {
+            await commentService.upload(repoId, comment.id, files[index]);
+          } catch (error) {
+            // Stop at the first failure. Confirmed uploads are excluded from retry.
+            result = {
+              commentId: comment.id,
+              remainingFiles: files.slice(index),
+              uploadError: getErrorMessage(error),
+            };
+            break;
+          }
+        }
+        await get().load(repoId, issueId);
+        return result;
+      }),
     remove: (repoId, id) =>
       mutation(async () => {
         await commentService.remove(repoId, id);
