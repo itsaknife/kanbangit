@@ -4,20 +4,28 @@ import { useId, useRef, useState } from "react";
 import { AtSign, Bold, Code2, Italic, Link2, List, ListOrdered } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { RepositoryMember } from "@/types/repository.types";
+import type { CommentSubmissionResult } from "@/types/collaboration.types";
 import { wrapSelection, mentionQuery, insertMention } from "@/utils/commentEditor";
 import { getErrorMessage, cn } from "@/utils";
 import { CommentContent } from "./CommentContent";
+import { CommentFilePicker } from "./CommentFilePicker";
 export function CommentComposer({
   initialContent = "",
   members,
-  busy,
+  busy: externalBusy,
+  attachmentsEnabled = false,
   onSave,
   onCancel,
 }: {
   initialContent?: string;
   members: RepositoryMember[];
   busy: boolean;
-  onSave: (content: string) => Promise<void>;
+  attachmentsEnabled?: boolean;
+  onSave: (
+    content: string,
+    files: File[],
+    commentId?: string,
+  ) => Promise<CommentSubmissionResult | void>;
   onCancel?: () => void;
 }) {
   const t = useTranslation();
@@ -27,6 +35,11 @@ export function CommentComposer({
     [active, setActive] = useState(0),
     [dismissed, setDismissed] = useState(false),
     [error, setError] = useState<string | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [savedCommentId, setSavedCommentId] = useState<string>();
+  const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
+  const busy = externalBusy || submitting;
   const field = useRef<HTMLTextAreaElement>(null);
   const editorId = useId();
   const query = preview || dismissed ? null : mentionQuery(content, caret);
@@ -64,7 +77,7 @@ export function CommentComposer({
   const controls = [
     { label: t("comments.bold"), icon: Bold, prefix: "**", suffix: "**" },
     { label: t("comments.italic"), icon: Italic, prefix: "*", suffix: "*" },
-    { label: t("common.connect"), icon: Link2, prefix: "[", suffix: "](https://)" },
+    { label: t("comments.insertLink"), icon: Link2, prefix: "[", suffix: "](https://)" },
     { label: t("comments.bulletedList"), icon: List, prefix: "\n- ", suffix: "" },
     { label: t("comments.numberedList"), icon: ListOrdered, prefix: "\n1. ", suffix: "" },
     { label: "Code", icon: Code2, prefix: "\n```\n", suffix: "\n```\n" },
@@ -72,15 +85,31 @@ export function CommentComposer({
   return (
     <form
       className="space-y-3"
+      aria-busy={busy}
       onSubmit={async (e) => {
         e.preventDefault();
+        if (busy || submitLock.current || !content.trim()) return;
+        submitLock.current = true;
+        setSubmitting(true);
         setError(null);
         try {
-          await onSave(content);
+          const result = await onSave(content, files, savedCommentId);
+          if (result?.uploadError) {
+            setSavedCommentId(result.commentId);
+            setFiles(result.remainingFiles);
+            setError(result.uploadError);
+            return;
+          }
           setContent("");
           setCaret(0);
+          setFiles([]);
+          setSavedCommentId(undefined);
+          setPreview(false);
         } catch (err) {
           setError(getErrorMessage(err));
+        } finally {
+          submitLock.current = false;
+          setSubmitting(false);
         }
       }}
     >
@@ -220,20 +249,30 @@ export function CommentComposer({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        {attachmentsEnabled && (
+          <CommentFilePicker files={files} disabled={busy} onChange={setFiles} />
+        )}
+        <div className="ml-auto flex shrink-0 gap-2">
           {onCancel && (
             <Button variant="secondary" size="sm" disabled={busy} onClick={onCancel}>
               {t("common.cancel")}
             </Button>
           )}
           <Button type="submit" size="sm" loading={busy} disabled={!content.trim()}>
-            {onCancel ? t("comments.saveComment") : t("comments.sendComment")}
+            {onCancel
+              ? t("comments.saveComment")
+              : savedCommentId
+                ? t("comments.finishComment")
+                : t("comments.sendComment")}
           </Button>
         </div>
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
+          {savedCommentId && (
+            <span className="mb-1 block">{t("comments.commentSavedUploadsPending")}</span>
+          )}
           {t(error)}
         </p>
       )}

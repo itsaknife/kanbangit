@@ -1,4 +1,11 @@
 {
+  "attachFiles": "Đính kèm tệp",
+  "insertLink": "Chèn liên kết",
+  "pendingAttachments": "Tệp chờ đính kèm",
+  "removePendingFile": "Bỏ {value0}",
+  "unsupportedFileType": "Chọn ảnh, tệp văn bản hoặc mã nguồn được hỗ trợ.",
+  "finishComment": "Hoàn tất bình luận",
+  "commentSavedUploadsPending": "Bình luận đã được lưu. Một số tệp chưa tải lên; nhấn Hoàn tất bình luận để thử lại các tệp còn lại.",
   "download": "Tải {value0}",
   "delete": "Xóa {value0}",
   "attachImagesOrSourceFilesUpTo": "Đính kèm ảnh hoặc mã nguồn · tối đa 2 MB/tệp",
