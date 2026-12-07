@@ -11,6 +11,8 @@ import { useTrackersStore } from "@/stores/trackers.store";
 import { TrackerIcon } from "@/components/repositories/TrackerIcon";
 import type { IssueFilters } from "@/types";
 import { DateRangePicker } from "@/components/dashboard";
+import { ISSUE_PRIORITIES } from "@/utils/issuePriority";
+import { PriorityIcon } from "./IssuePriority";
 
 interface IssueFilterBarProps {
   value: IssueFilters;
@@ -34,6 +36,8 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
     Number(value.trackerId !== ALL) +
     Number(value.status !== ALL) +
     Number(value.assignee !== ALL) +
+    Number((value.priority ?? ALL) !== ALL) +
+    Number((value.sortBy ?? "priority") !== "priority" || (value.sortOrder ?? "desc") !== "desc") +
     Number(Boolean(value.dueFrom || value.dueTo));
   const trackerOptions = [
     { value: ALL, label: t("issues.allTrackers") },
@@ -46,6 +50,38 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
   const assigneeOptions = [
     { value: ALL, label: t("issues.allAssignees") },
     ...assignees.map((login) => ({ value: login, label: login })),
+  ];
+  const sortOptions = [
+    {
+      value: "priority-desc",
+      label: t("issues.sortPriorityDesc"),
+      sortBy: "priority" as const,
+      sortOrder: "desc" as const,
+    },
+    {
+      value: "priority-asc",
+      label: t("issues.sortPriorityAsc"),
+      sortBy: "priority" as const,
+      sortOrder: "asc" as const,
+    },
+    {
+      value: "createdAt-desc",
+      label: t("issues.sortNewest"),
+      sortBy: "createdAt" as const,
+      sortOrder: "desc" as const,
+    },
+    {
+      value: "createdAt-asc",
+      label: t("issues.sortOldest"),
+      sortBy: "createdAt" as const,
+      sortOrder: "asc" as const,
+    },
+    {
+      value: "updatedAt-desc",
+      label: t("issues.sortUpdated"),
+      sortBy: "updatedAt" as const,
+      sortOrder: "desc" as const,
+    },
   ];
 
   return (
@@ -128,6 +164,36 @@ export function IssueFilterBar({ value, assignees, onChange, onReset }: IssueFil
                 options={trackerOptions}
                 value={value.trackerId}
                 onChange={(nextValue) => onChange({ ...value, trackerId: nextValue })}
+              />
+              <Select
+                appearance="subtle"
+                label={t("issues.priority")}
+                value={value.priority ?? ALL}
+                options={[
+                  { value: ALL, label: t("issues.allPriorities") },
+                  ...ISSUE_PRIORITIES.map((priority) => ({
+                    value: priority,
+                    label: t(`issues.priority_${priority}`),
+                    icon: <PriorityIcon priority={priority} />,
+                  })),
+                ]}
+                onChange={(next) =>
+                  onChange({
+                    ...value,
+                    priority: ISSUE_PRIORITIES.find((priority) => priority === next) ?? ALL,
+                  })
+                }
+              />
+              <Select
+                appearance="subtle"
+                label={t("issues.sortBy")}
+                value={`${value.sortBy ?? "priority"}-${value.sortOrder ?? "desc"}`}
+                options={sortOptions}
+                onChange={(next) => {
+                  const option = sortOptions.find((item) => item.value === next);
+                  if (option)
+                    onChange({ ...value, sortBy: option.sortBy, sortOrder: option.sortOrder });
+                }}
               />
               {trackerState?.error && (
                 <p role="alert" className="text-xs text-destructive">

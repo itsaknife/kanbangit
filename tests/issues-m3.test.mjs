@@ -252,6 +252,7 @@ function formHarness(
   );
   ui.Select = Select;
   const { IssueForm } = load("src/components/issues/IssueForm.tsx", {
+    "./IssuePriority": { PriorityIcon: () => null },
     react: {
       useRef: (initial) => ({ current: initial }),
       useState: (initial) => [initial, (value) => stateUpdates.push(value)],
@@ -342,18 +343,31 @@ test("opening a create form retains the loaded board instead of triggering a loa
   assert.equal(unloaded.issueFetches(), 1);
 });
 
-test("new form defaults to first active tracker and keeps labels disabled", async () => {
+test("new form defaults to first active tracker and Normal priority, with no Label field", async () => {
   const form = formHarness();
   await form.submit();
   assert.equal(form.payloads[0].trackerId, "active-first");
   assert.equal(form.payloads[0].status, "todo");
+  assert.equal(form.payloads[0].priority, "normal");
   assert.equal(
-    form.nodes.find((node) => node.type === form.Select && node.props.label === "Label").props
-      .disabled,
-    true,
+    form.nodes.some((node) => node.type === form.Select && node.props.label === "Label"),
+    false,
   );
   for (const key of ["labels", "assignees", "number", "htmlUrl"])
     assert.equal(key in form.payloads[0], false);
+});
+
+test("edit form retains an explicitly selected priority and submits it to the real payload contract", async () => {
+  const form = formHarness({ priority: "urgent" });
+  await form.submit();
+  assert.equal(form.payloads[0].priority, "urgent");
+  const priority = form.nodes.find(
+    (node) => node.type === form.Select && node.props.value === "urgent",
+  );
+  assert.deepEqual(
+    priority.props.options.map((option) => option.value),
+    ["immediate", "urgent", "high", "normal", "low"],
+  );
 });
 
 test("edit preserves inactive tracker and historical assignee snapshot, and supports clearing body", async () => {

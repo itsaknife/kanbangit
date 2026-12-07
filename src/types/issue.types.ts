@@ -11,6 +11,7 @@ export type IssueStatus =
   | "paused"
   | "canceled";
 export type IssueState = "open" | "closed";
+export type IssuePriority = "low" | "normal" | "high" | "urgent" | "immediate";
 export interface IssueLabel {
   name: string;
   color: string;
@@ -30,6 +31,7 @@ export interface Issue {
   body: string | null;
   state: IssueState;
   status: IssueStatus;
+  priority: IssuePriority;
   labels: IssueLabel[];
   assignees: UserSummary[];
   assigneeId: string | null;
@@ -48,6 +50,9 @@ export interface Issue {
   syncStatus: SyncStatus;
 }
 export interface IssueFilters {
+  priority?: IssuePriority | "all";
+  sortBy?: "priority" | "createdAt" | "updatedAt";
+  sortOrder?: "asc" | "desc";
   status: IssueStatus | "all";
   search: string;
   trackerId: string;
@@ -56,6 +61,7 @@ export interface IssueFilters {
   dueTo: string;
 }
 export interface CreateIssuePayload {
+  priority?: IssuePriority;
   trackerId: string;
   teamId?: string | null;
   title: string;
