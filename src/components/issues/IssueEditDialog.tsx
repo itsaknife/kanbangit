@@ -34,6 +34,7 @@ export function IssueEditDialog({ issue, repoId, open, onClose }: IssueEditDialo
           estimateHours: issue.estimateMinutes === null ? "" : String(issue.estimateMinutes / 60),
           parentId: issue.parentId ?? "",
           status: issue.status,
+          priority: issue.priority ?? "normal",
         }}
         submitLabel={t("common.saveChanges")}
         onCancel={onClose}

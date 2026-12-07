@@ -52,6 +52,9 @@ export const STATUS_STYLES = {
 } as const;
 
 export const DEFAULT_ISSUE_FILTERS: IssueFilters = {
+  priority: "all",
+  sortBy: "priority",
+  sortOrder: "desc",
   search: "",
   status: ALL,
   trackerId: ALL,

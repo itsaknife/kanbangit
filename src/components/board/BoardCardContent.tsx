@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ROUTES } from "@/constants";
 import { AssigneeAvatars } from "@/components/issues";
 import { IssueTracker } from "@/components/issues/IssueTracker";
+import { IssuePriority } from "@/components/issues/IssuePriority";
 import type { Issue } from "@/types";
 
 interface BoardCardContentProps {
@@ -31,8 +32,11 @@ export function BoardCardContent({ issue, repoId }: BoardCardContentProps) {
             {issue.title}
           </Link>
         </Tooltip>
-        <div className="mt-auto">
-          <IssueTracker repoId={repoId} trackerId={issue.trackerId} />
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <span className="min-w-0 flex-1">
+            <IssueTracker repoId={repoId} trackerId={issue.trackerId} />
+          </span>
+          <IssuePriority priority={issue.priority} />
         </div>
       </div>
     </>

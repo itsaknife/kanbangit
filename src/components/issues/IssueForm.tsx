@@ -1,5 +1,8 @@
 "use client";
 import { useTranslation } from "@/providers/LanguageProvider";
+import { ISSUE_PRIORITIES } from "@/utils/issuePriority";
+import type { IssuePriority } from "@/types/issue.types";
+import { PriorityIcon } from "./IssuePriority";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTrackersStore } from "@/stores/trackers.store";
 import { useTeamsStore } from "@/stores/teams.store";
@@ -25,6 +28,7 @@ import { STATUS_STYLES } from "@/constants/issues";
 import { useIssuesStore } from "@/stores/issues.store";
 import type { IssueStatus } from "@/types";
 interface IssueFormValues {
+  priority: IssuePriority;
   title: string;
   body: string;
   assigneeId: string;
@@ -69,6 +73,7 @@ export function IssueForm({
     estimateHours: "",
     parentId: "",
     status: "todo",
+    priority: "normal",
     trackerId: "",
     teamId: "",
     ...initialValues,
@@ -125,6 +130,7 @@ export function IssueForm({
   };
   const buildPayload = (): CreateIssuePayload => ({
     trackerId,
+    priority: values.priority,
     // Keep the historical team when only unrelated fields are edited.
     ...(teamId !== (initialValues?.teamId ?? "") || !issueId ? { teamId: teamId || null } : {}),
     title: values.title.trim(),
@@ -491,13 +497,21 @@ export function IssueForm({
             )}
             <div className="space-y-1.5">
               <Select
-                label="Label"
+                label={t("issues.priority")}
                 labelLayout={controlLabelLayout}
                 appearance={controlAppearance}
-                aria-label={t("issues.labelNotAvailableYet")}
-                options={[]}
-                disabled
-                placeholder={dialog ? "Label" : t("issues.notUsed")}
+                aria-label={t("issues.priority")}
+                value={values.priority}
+                disabled={checking || submitting}
+                options={ISSUE_PRIORITIES.map((priority) => ({
+                  value: priority,
+                  label: t(`issues.priority_${priority}`),
+                  icon: <PriorityIcon priority={priority} />,
+                }))}
+                onChange={(value) => {
+                  const priority = ISSUE_PRIORITIES.find((item) => item === value);
+                  if (priority) setValues((current) => ({ ...current, priority }));
+                }}
               />
             </div>
           </div>

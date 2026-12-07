@@ -142,6 +142,7 @@ export function IssueDetail() {
           estimateHours: issue.estimateMinutes === null ? "" : String(issue.estimateMinutes / 60),
           parentId: issue.parentId ?? "",
           status: issue.status,
+          priority: issue.priority ?? "normal",
         }}
         properties={
           <div className="space-y-1.5">

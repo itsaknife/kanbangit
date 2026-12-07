@@ -10,6 +10,7 @@ import type { Issue } from "@/types";
 import { cn, formatDate } from "@/utils";
 import { AssigneeAvatars } from "./AssigneeAvatars";
 import { IssueTracker } from "./IssueTracker";
+import { IssuePriority } from "./IssuePriority";
 
 interface IssueItemProps {
   issue: Issue;
@@ -36,6 +37,7 @@ export function IssueItem({ issue, repoId }: IssueItemProps) {
         </Tooltip>
       </div>
       <div className="flex basis-full flex-wrap items-center gap-3 sm:basis-auto sm:shrink-0">
+        <IssuePriority priority={issue.priority} />
         <span className="inline-flex max-w-36">
           <IssueTracker repoId={repoId} trackerId={issue.trackerId} />
         </span>
