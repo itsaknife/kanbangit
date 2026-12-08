@@ -3,6 +3,10 @@ import { create } from "zustand";
 import { assistantService, type AssistantReply } from "@/services/assistant.service";
 import type { Conversation, HistoryMessage } from "@/services/assistant.service";
 import { assistantErrorKey } from "@/utils/assistantError";
+import type {
+  AssistantHistorySettings,
+  AssistantRetentionDays,
+} from "@/types/assistant-history.types";
 interface Entry {
   requestId?: string;
   requestText?: string;
@@ -14,9 +18,17 @@ interface Entry {
   error?: string;
 }
 const empty = (): Entry => ({ messages: [], busy: false });
+
 export const useAssistantStore = create<{
   byProject: Record<string, Entry>;
   history: Record<string, { items: Conversation[]; cursor?: string; loading: boolean }>;
+  settings: Record<
+    string,
+    { data?: AssistantHistorySettings; loading: boolean; saving: boolean; error?: string }
+  >;
+  loadSettings: (p: string) => Promise<void>;
+  saveSettings: (p: string, days: AssistantRetentionDays) => Promise<boolean>;
+  clearHistory: (p: string) => Promise<boolean>;
   list: (p: string, more?: boolean) => Promise<void>;
   open: (p: string, c: string, more?: boolean) => Promise<void>;
   remove: (p: string, c: string) => Promise<void>;
@@ -32,21 +44,92 @@ export const useAssistantStore = create<{
     }));
   let epoch = 0;
   const versions = new Map<string, number>();
+  const settingsVersions = new Map<string, number>();
+  const historyVersions = new Map<string, number>();
+  const updateSettings = (
+    p: string,
+    patch: Partial<{
+      data: AssistantHistorySettings;
+      loading: boolean;
+      saving: boolean;
+      error: string | undefined;
+    }>,
+  ) =>
+    set((s) => ({
+      settings: {
+        ...s.settings,
+        [p]: { ...(s.settings[p] ?? { loading: false, saving: false }), ...patch },
+      },
+    }));
   return {
     byProject: {},
     history: {},
+    settings: {},
+    loadSettings: async (p) => {
+      if (get().settings[p]?.saving || get().settings[p]?.loading) return;
+      const currentEpoch = epoch;
+      const version = (settingsVersions.get(p) ?? 0) + 1;
+      settingsVersions.set(p, version);
+      updateSettings(p, { loading: true, error: undefined });
+      try {
+        const data = await assistantService.historySettings(p);
+        if (currentEpoch === epoch && settingsVersions.get(p) === version)
+          updateSettings(p, { data, loading: false });
+      } catch (error) {
+        if (currentEpoch === epoch && settingsVersions.get(p) === version)
+          updateSettings(p, { loading: false, error: assistantErrorKey(error) });
+      }
+    },
+    saveSettings: async (p, days) => {
+      if (get().settings[p]?.saving) return false;
+      const currentEpoch = epoch;
+      settingsVersions.set(p, (settingsVersions.get(p) ?? 0) + 1);
+      updateSettings(p, { saving: true, loading: false, error: undefined });
+      try {
+        const data = await assistantService.updateHistorySettings(p, days);
+        if (currentEpoch !== epoch) return false;
+        updateSettings(p, { data, saving: false });
+        get().reset(p);
+        await get().list(p);
+        return true;
+      } catch (error) {
+        if (currentEpoch === epoch)
+          updateSettings(p, { saving: false, error: assistantErrorKey(error) });
+        return false;
+      }
+    },
+    clearHistory: async (p) => {
+      if (get().settings[p]?.saving) return false;
+      const currentEpoch = epoch;
+      updateSettings(p, { saving: true, error: undefined });
+      try {
+        await assistantService.clearHistory(p);
+        if (currentEpoch !== epoch) return false;
+        historyVersions.set(p, (historyVersions.get(p) ?? 0) + 1);
+        get().reset(p);
+        set((s) => ({ history: { ...s.history, [p]: { items: [], loading: false } } }));
+        updateSettings(p, { saving: false });
+        return true;
+      } catch (error) {
+        if (currentEpoch === epoch)
+          updateSettings(p, { saving: false, error: assistantErrorKey(error) });
+        return false;
+      }
+    },
     clear: () => {
       epoch++;
       for (const key of versions.keys()) versions.set(key, (versions.get(key) ?? 0) + 1);
-      set({ byProject: {}, history: {} });
+      set({ byProject: {}, history: {}, settings: {} });
     },
     list: async (p, more = false) => {
       const currentEpoch = epoch;
+      const version = (historyVersions.get(p) ?? 0) + 1;
+      historyVersions.set(p, version);
       const prev = get().history[p];
       set((s) => ({ history: { ...s.history, [p]: { items: prev?.items ?? [], loading: true } } }));
       try {
         const rows = await assistantService.conversations(p, more ? prev?.cursor : undefined);
-        if (currentEpoch !== epoch) return;
+        if (currentEpoch !== epoch || historyVersions.get(p) !== version) return;
         set((s) => ({
           history: {
             ...s.history,
@@ -58,7 +141,7 @@ export const useAssistantStore = create<{
           },
         }));
       } catch (error) {
-        if (currentEpoch !== epoch) return;
+        if (currentEpoch !== epoch || historyVersions.get(p) !== version) return;
         update(p, { error: assistantErrorKey(error) });
         set((s) => ({
           history: {
@@ -69,7 +152,7 @@ export const useAssistantStore = create<{
       }
     },
     open: async (p, c, more = false) => {
-      if (get().byProject[p]?.busy) return;
+      if (get().byProject[p]?.busy || get().settings[p]?.saving) return;
       const version = (versions.get(p) ?? 0) + 1;
       versions.set(p, version);
       const previous = get().byProject[p];
@@ -93,7 +176,7 @@ export const useAssistantStore = create<{
           requestText: undefined,
         });
       } catch (error) {
-        update(p, { error: assistantErrorKey(error) });
+        if (versions.get(p) === version) update(p, { error: assistantErrorKey(error) });
       } finally {
         if (versions.get(p) === version) update(p, { busy: false });
       }
@@ -124,7 +207,7 @@ export const useAssistantStore = create<{
     cancel: (p) => update(p, { pending: undefined }),
     send: async (p, text, lang) => {
       const e = get().byProject[p] ?? empty();
-      if (e.busy || e.pending) return;
+      if (e.busy || e.pending || get().settings[p]?.saving) return;
       const version = versions.get(p) ?? 0;
       const requestId = e.requestText === text && e.requestId ? e.requestId : crypto.randomUUID();
       update(p, { busy: true, error: undefined, requestId, requestText: text });
@@ -151,7 +234,7 @@ export const useAssistantStore = create<{
     confirm: async (p) => {
       const version = versions.get(p) ?? 0;
       const e = get().byProject[p];
-      if (!e?.pending || e.busy) return;
+      if (!e?.pending || e.busy || get().settings[p]?.saving) return;
       update(p, { busy: true, error: undefined });
       try {
         const r = await assistantService.confirm(p, e.pending.id);
@@ -168,9 +251,9 @@ export const useAssistantStore = create<{
           ],
         });
       } catch (error) {
-        update(p, { error: assistantErrorKey(error) });
+        if ((versions.get(p) ?? 0) === version) update(p, { error: assistantErrorKey(error) });
       } finally {
-        update(p, { busy: false });
+        if ((versions.get(p) ?? 0) === version) update(p, { busy: false });
       }
     },
   };

@@ -10,6 +10,9 @@ function fixture(overrides = {}) {
     messages: async () => [],
     conversations: async () => [],
     remove: async () => ({ deleted: true }),
+    historySettings: async () => ({ retentionDays: 30 }),
+    updateHistorySettings: async (_p, retentionDays) => ({ retentionDays }),
+    clearHistory: async () => ({ deleted: 2 }),
     chat: async (...args) => {
       calls.push(args);
       return { sessionId: "c", text: "reply" };
@@ -112,4 +115,83 @@ test("history pagination retains all loaded messages in chronological order", as
   await store.getState().open("p", "c", true);
   assert.equal(store.getState().byProject.p.messages[0].text, "older");
   assert.equal(store.getState().byProject.p.messages.length, 31);
+});
+
+test("retention stays separate for each project and updates only after save", async () => {
+  const saved = [];
+  const { store } = fixture({
+    updateHistorySettings: async (p, days) => {
+      saved.push([p, days]);
+      return { retentionDays: days };
+    },
+  });
+  await store.getState().loadSettings("p");
+  await store.getState().loadSettings("q");
+  assert.deepEqual(saved, []);
+  assert.equal(await store.getState().saveSettings("p", 7), true);
+  assert.deepEqual(saved, [["p", 7]]);
+  assert.equal(store.getState().settings.p.data.retentionDays, 7);
+  assert.equal(store.getState().settings.q.data.retentionDays, 30);
+});
+
+test("clear history drops pending previews and discards late chat responses only for that project", async () => {
+  let resolve;
+  const { store } = fixture({
+    chat: () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  });
+  await store.getState().open("q", "keep");
+  const pending = store.getState().send("p", "hello", "en");
+  assert.equal(await store.getState().clearHistory("p"), true);
+  resolve({ sessionId: "deleted", text: "late", action: { id: "old" } });
+  await pending;
+  assert.deepEqual(store.getState().history.p.items, []);
+  assert.deepEqual(store.getState().byProject.p.messages, []);
+  assert.equal(store.getState().byProject.p.pending, undefined);
+  assert.equal(store.getState().byProject.q.sessionId, "keep");
+});
+
+test("failed deletion preserves history and reports the error", async () => {
+  const { store } = fixture({
+    clearHistory: async () => {
+      throw new Error("offline");
+    },
+    conversations: async () => [{ id: "keep", title: "private" }],
+  });
+  await store.getState().list("p");
+  assert.equal(await store.getState().clearHistory("p"), false);
+  assert.equal(store.getState().history.p.items[0].id, "keep");
+  assert.ok(store.getState().settings.p.error);
+});
+
+test("account clear also discards pending preferences responses", async () => {
+  let resolve;
+  const { store } = fixture({
+    historySettings: () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  });
+  const pending = store.getState().loadSettings("p");
+  store.getState().clear();
+  resolve({ retentionDays: 7 });
+  await pending;
+  assert.deepEqual(store.getState().settings, {});
+});
+
+test("bulk deletion prevents an older history list from restoring deleted rows", async () => {
+  let resolve;
+  const { store } = fixture({
+    conversations: () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  });
+  const pending = store.getState().list("p");
+  await store.getState().clearHistory("p");
+  resolve([{ id: "deleted", title: "old" }]);
+  await pending;
+  assert.deepEqual(store.getState().history.p.items, []);
 });

@@ -1,4 +1,8 @@
 import { http } from "./http";
+import type {
+  AssistantHistorySettings,
+  AssistantRetentionDays,
+} from "@/types/assistant-history.types";
 export interface AssistantReply {
   sessionId: string;
   text: string;
@@ -24,6 +28,14 @@ export interface HistoryMessage {
   sequence: string;
 }
 export const assistantService = {
+  historySettings: (p: string) =>
+    http.get<AssistantHistorySettings>(`/projects/${p}/assistant/history-settings`),
+  updateHistorySettings: (p: string, retentionDays: AssistantRetentionDays) =>
+    http.patch<AssistantHistorySettings>(`/projects/${p}/assistant/history-settings`, {
+      retentionDays,
+    }),
+  clearHistory: (p: string) =>
+    http.delete<{ deleted: number }>(`/projects/${p}/assistant/conversations`, { confirmed: true }),
   conversations: (p: string, before?: string) =>
     http.get<Conversation[]>(`/projects/${p}/assistant/conversations`, before ? { before } : {}),
   messages: (p: string, c: string, before?: string) =>

@@ -52,5 +52,15 @@
   "history_delete": "Xóa hội thoại",
   "history_confirm_delete": "Xác nhận xóa",
   "history_more": "Xem thêm hội thoại",
-  "history_earlier": "Tin nhắn trước"
+  "history_earlier": "Tin nhắn trước",
+  "history_settings_title": "Lịch sử hội thoại",
+  "history_settings_scope": "Chỉ quản lý hội thoại Assistant của bạn trong Project này. Lịch sử của thành viên khác không thay đổi.",
+  "history_retention_label": "Tự động xóa sau",
+  "history_retention_description": "Tính từ lần chat cuối. Hội thoại hết hạn được ẩn ngay; dữ liệu được dọn bằng tiến trình nền.",
+  "history_retention_days": "{days} ngày",
+  "history_retention_confirm_title": "Giảm thời gian lưu lịch sử",
+  "history_retention_confirm": "Hội thoại không hoạt động từ {days} ngày trở lên sẽ hết hạn và được xóa vĩnh viễn bằng tiến trình nền. Không thể hoàn tác thao tác này.",
+  "history_delete_all": "Xóa lịch sử của tôi",
+  "history_delete_scope": "Xóa vĩnh viễn mọi hội thoại của bạn trong Project này. Issue và dữ liệu Project được giữ nguyên.",
+  "history_delete_confirm": "Xóa toàn bộ hội thoại Assistant của bạn trong Project này? Tin nhắn không thể khôi phục và xác nhận đang chờ sẽ bị hủy. Thao tác đã bắt đầu vẫn có thể hoàn tất."
 }

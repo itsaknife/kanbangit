@@ -52,5 +52,15 @@
   "history_delete": "Delete conversation",
   "history_confirm_delete": "Confirm delete",
   "history_more": "More conversations",
-  "history_earlier": "Earlier messages"
+  "history_earlier": "Earlier messages",
+  "history_settings_title": "Conversation history",
+  "history_settings_scope": "Manage only your assistant conversations in this project. Other members' history is unchanged.",
+  "history_retention_label": "Automatically delete after",
+  "history_retention_description": "Counted from the last chat activity. Expired conversations disappear immediately; permanent cleanup runs in the background.",
+  "history_retention_days": "{days} days",
+  "history_retention_confirm_title": "Shorten history retention",
+  "history_retention_confirm": "Conversations inactive for {days} days or more will expire and be permanently deleted in the background. This cannot be undone.",
+  "history_delete_all": "Delete my history",
+  "history_delete_scope": "Permanently delete all your conversations in this project. Issues and other project data are preserved.",
+  "history_delete_confirm": "Delete all your assistant conversations in this project? Messages cannot be recovered and pending confirmations will be cancelled. Actions already started may still finish."
 }
