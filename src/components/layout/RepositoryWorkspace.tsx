@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { Assistant } from "@/components/ai/Assistant";
 import { RepoTabs } from "./RepoTabs";
 
 const ToolbarContext = createContext<HTMLDivElement | null>(null);
@@ -13,6 +14,7 @@ export function RepositoryWorkspace({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-col gap-4">
         <RepoTabs toolbarRef={setToolbar} />
         {children}
+        <Assistant />
       </div>
     </ToolbarContext>
   );

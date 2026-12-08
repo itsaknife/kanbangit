@@ -73,7 +73,7 @@ export function KanbanBoard() {
   if (error) return <ErrorMessage message={getErrorMessage(error)} onRetry={reload} />;
 
   return (
-    <section className="flex h-[calc(100dvh-10rem)] min-h-[36rem] min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-border/70 bg-muted/35 p-3 shadow-sm dark:bg-zinc-900/60">
+    <section className="flex h-[calc(100dvh-10rem)] min-h-144 min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-border/70 bg-muted/35 p-3 shadow-sm dark:bg-zinc-900/60">
       {toolbar &&
         createPortal(
           <>
@@ -89,11 +89,11 @@ export function KanbanBoard() {
         )}
 
       <CreateIssueModal open={creating} onClose={() => setCreating(false)} onCreate={createIssue} />
-      {isMoving && (
+      {/* {isMoving && (
         <p role="status" className="text-sm text-muted-foreground">
           {t("board.savingStatus")}
         </p>
-      )}
+      )} */}
       {actionError && <ErrorMessage message={actionError} />}
 
       {/* id cố định để tránh lệch id giữa server và client khi hydrate */}

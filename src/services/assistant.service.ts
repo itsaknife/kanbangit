@@ -1,0 +1,49 @@
+import { http } from "./http";
+export interface AssistantReply {
+  sessionId: string;
+  text: string;
+  action?: {
+    id: string;
+    tool: string;
+    payload: Record<string, unknown>;
+    preview?: { field: string; value: unknown; before?: unknown }[];
+    before: Record<string, unknown> | null;
+  };
+}
+export interface Conversation {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface HistoryMessage {
+  id: string;
+  role: string;
+  text: string;
+  state: string;
+  sequence: string;
+}
+export const assistantService = {
+  conversations: (p: string, before?: string) =>
+    http.get<Conversation[]>(`/projects/${p}/assistant/conversations`, before ? { before } : {}),
+  messages: (p: string, c: string, before?: string) =>
+    http.get<HistoryMessage[]>(
+      `/projects/${p}/assistant/conversations/${c}`,
+      before ? { before } : {},
+    ),
+  remove: (p: string, c: string) => http.delete(`/projects/${p}/assistant/conversations/${c}`),
+  capabilities: (p: string) =>
+    http.get<{ role: string; tools: string[] }>(`/projects/${p}/assistant/capabilities`),
+  chat: (p: string, message: string, language: string, sessionId?: string, requestId?: string) =>
+    http.post<AssistantReply>(`/projects/${p}/assistant/chat`, {
+      message,
+      language,
+      sessionId,
+      requestId,
+    }),
+  confirm: (p: string, a: string) =>
+    http.post<{ result: { id: string; title: string; issueCode: string; syncStatus: string } }>(
+      `/projects/${p}/assistant/actions/${a}/confirm`,
+      {},
+    ),
+};
