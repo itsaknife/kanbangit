@@ -21,6 +21,7 @@ function fixture(days = 30) {
     },
   };
   const mocks = {
+    "./AssistantProjectSettings": { AssistantProjectSettings: "AssistantProjectSettings" },
     react: {
       useEffect: () => {},
       useState: (initial) => {

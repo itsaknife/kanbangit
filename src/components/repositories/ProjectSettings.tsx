@@ -79,7 +79,12 @@ export function ProjectSettings({
         </Link>
       </nav>
       {assistantOnly ? (
-        <AssistantHistorySettings key={id} projectId={id} projectName={currentName} />
+        <AssistantHistorySettings
+          key={id}
+          projectId={id}
+          projectName={currentName}
+          canManage={repository.canManage}
+        />
       ) : repository.canManage && !notificationsOnly ? (
         <>
           <form

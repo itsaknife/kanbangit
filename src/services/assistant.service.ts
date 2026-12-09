@@ -45,14 +45,33 @@ export const assistantService = {
     ),
   remove: (p: string, c: string) => http.delete(`/projects/${p}/assistant/conversations/${c}`),
   capabilities: (p: string) =>
-    http.get<{ role: string; tools: string[] }>(`/projects/${p}/assistant/capabilities`),
-  chat: (p: string, message: string, language: string, sessionId?: string, requestId?: string) =>
-    http.post<AssistantReply>(`/projects/${p}/assistant/chat`, {
-      message,
-      language,
-      sessionId,
-      requestId,
-    }),
+    http.get<{ role: string; enabled: boolean; tools: string[] }>(
+      `/projects/${p}/assistant/capabilities`,
+    ),
+  setEnabled: (p: string, enabled: boolean) =>
+    http.patch<{ aiAssistantEnabled: boolean }>(`/projects/${p}/assistant/settings`, { enabled }),
+  cancelRequest: (p: string, r: string) =>
+    http.post(`/projects/${p}/assistant/requests/${r}/cancel`, {}),
+  cancelAction: (p: string, a: string) =>
+    http.post<{ canceled: boolean }>(`/projects/${p}/assistant/actions/${a}/cancel`, {}),
+  chat: (
+    p: string,
+    message: string,
+    language: string,
+    sessionId?: string,
+    requestId?: string,
+    signal?: AbortSignal,
+  ) =>
+    http.post<AssistantReply>(
+      `/projects/${p}/assistant/chat`,
+      {
+        message,
+        language,
+        sessionId,
+        requestId,
+      },
+      { signal },
+    ),
   confirm: (p: string, a: string) =>
     http.post<{ result: { id: string; title: string; issueCode: string; syncStatus: string } }>(
       `/projects/${p}/assistant/actions/${a}/confirm`,

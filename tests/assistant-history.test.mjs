@@ -13,6 +13,8 @@ function fixture(overrides = {}) {
     historySettings: async () => ({ retentionDays: 30 }),
     updateHistorySettings: async (_p, retentionDays) => ({ retentionDays }),
     clearHistory: async () => ({ deleted: 2 }),
+    cancelRequest: async () => ({ canceled: true }),
+    capabilities: async () => ({ enabled: true, role: "MEMBER", tools: ["search_issues"] }),
     chat: async (...args) => {
       calls.push(args);
       return { sessionId: "c", text: "reply" };
@@ -35,6 +37,65 @@ function fixture(overrides = {}) {
   );
   return { store: compiled.exports.useAssistantStore, api, calls };
 }
+test("cancel waits for the backend, prevents duplicate calls and preserves chat", async () => {
+  let resolve;
+  let count = 0;
+  const { store } = fixture({
+    cancelAction: (p, id) => {
+      assert.equal(p, "p");
+      assert.equal(id, "a");
+      count++;
+      return new Promise((done) => {
+        resolve = done;
+      });
+    },
+  });
+  const messages = [{ role: "user", text: "create bug" }];
+  store.setState({
+    byProject: { p: { messages, busy: false, pending: { id: "a", payload: {} } } },
+  });
+  const pending = store.getState().cancel("p");
+  assert.equal(store.getState().byProject.p.processing, "cancel");
+  assert.equal(store.getState().byProject.p.pending.id, "a");
+  await store.getState().cancel("p");
+  assert.equal(count, 1);
+  resolve({ canceled: true });
+  await pending;
+  assert.equal(store.getState().byProject.p.pending, undefined);
+  assert.deepEqual(store.getState().byProject.p.messages, messages);
+  assert.equal(store.getState().byProject.p.busy, false);
+});
+test("cancel failure keeps the preview available for retry", async () => {
+  const { store } = fixture({
+    cancelAction: async () => {
+      throw new Error("offline");
+    },
+  });
+  store.setState({
+    byProject: { p: { messages: [], busy: false, pending: { id: "a", payload: {} } } },
+  });
+  await store.getState().cancel("p");
+  assert.equal(store.getState().byProject.p.pending.id, "a");
+  assert.equal(store.getState().byProject.p.error, "ai.assistant_cancel_failed");
+  assert.equal(store.getState().byProject.p.busy, false);
+});
+test("cancel response after account reset does not restore old state", async () => {
+  let resolve;
+  const { store } = fixture({
+    cancelAction: () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  });
+  store.setState({
+    byProject: { p: { messages: [], busy: false, pending: { id: "a", payload: {} } } },
+  });
+  const pending = store.getState().cancel("p");
+  store.getState().clear();
+  resolve({ canceled: true });
+  await pending;
+  assert.deepEqual(store.getState().byProject, {});
+});
 test("opening history restores text, not an executable action", async () => {
   const { store } = fixture({
     messages: async () => [
@@ -78,7 +139,7 @@ test("account clear discards an in-flight conversation list", async () => {
   await request;
   assert.deepEqual(store.getState().history, {});
 });
-test("retry retains requestId for the same message", async () => {
+test("retry after failure uses a fresh requestId and replaces the failed local bubble", async () => {
   const ids = [];
   let first = true;
   const { store } = fixture({
@@ -93,7 +154,7 @@ test("retry retains requestId for the same message", async () => {
   });
   await store.getState().send("p", "hello", "en");
   await store.getState().send("p", "hello", "en");
-  assert.equal(ids[0], ids[1]);
+  assert.notEqual(ids[0], ids[1]);
   assert.ok(ids[0]);
   assert.equal(store.getState().byProject.p.messages.length, 2);
 });
@@ -194,4 +255,94 @@ test("bulk deletion prevents an older history list from restoring deleted rows",
   resolve([{ id: "deleted", title: "old" }]);
   await pending;
   assert.deepEqual(store.getState().history.p.items, []);
+});
+
+test("sending shows the user message immediately and keeps failed messages locally", async () => {
+  let reject;
+  const { store } = fixture({
+    chat: () =>
+      new Promise((_r, fail) => {
+        reject = fail;
+      }),
+  });
+  const sending = store.getState().send("p", "visible immediately", "en");
+  assert.equal(store.getState().byProject.p.messages[0].text, "visible immediately");
+  assert.equal(store.getState().byProject.p.messages[0].state, "PENDING");
+  assert.equal(store.getState().byProject.p.processing, "chat");
+  reject(new Error("offline"));
+  await sending;
+  assert.equal(store.getState().byProject.p.messages[0].state, "FAILED");
+  assert.equal(store.getState().byProject.p.busy, false);
+});
+test("stop cancels the server request and ignores a late reply without hiding the local message", async () => {
+  let resolve, signal;
+  const canceled = [];
+  const { store } = fixture({
+    chat: async (...args) => {
+      signal = args[5];
+      return new Promise((r) => {
+        resolve = r;
+      });
+    },
+    cancelRequest: async (p, r) => {
+      canceled.push([p, r]);
+    },
+  });
+  const pending = store.getState().send("p", "stop this", "en");
+  await store.getState().stop("p");
+  assert.equal(signal.aborted, true);
+  assert.equal(canceled.length, 1);
+  assert.equal(store.getState().byProject.p.messages[0].state, "CANCELED");
+  resolve({ sessionId: "late", text: "should disappear", action: { id: "a" } });
+  await pending;
+  assert.equal(store.getState().byProject.p.messages.length, 1);
+  assert.equal(store.getState().byProject.p.pending, undefined);
+});
+test("first open restores the most recent saved conversation, without overwriting a draft chat", async () => {
+  const opened = [];
+  const { store } = fixture({
+    conversations: async () => [
+      { id: "recent", title: "Newest" },
+      { id: "old", title: "Older" },
+    ],
+    messages: async (p, c) => {
+      opened.push(c);
+      return [{ role: "assistant", text: "recent reply", sequence: "1", state: "COMPLETE" }];
+    },
+  });
+  await store.getState().latest("p");
+  assert.deepEqual(opened, ["recent"]);
+  assert.equal(store.getState().byProject.p.sessionId, "recent");
+  await store.getState().latest("p");
+  assert.deepEqual(opened, ["recent"]);
+});
+test("disabled capabilities block new sends without affecting history access", async () => {
+  const { store, calls } = fixture({
+    capabilities: async () => ({ enabled: false, tools: [], role: "MEMBER" }),
+  });
+  await store.getState().loadCapabilities("p");
+  await store.getState().send("p", "hello", "en");
+  assert.equal(calls.length, 0);
+  await store.getState().list("p");
+  assert.deepEqual(store.getState().history.p.items, []);
+});
+test("choosing a new conversation while recent history loads prevents an old chat from reopening", async () => {
+  let resolve;
+  const opened = [];
+  const { store } = fixture({
+    conversations: () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+    messages: async (_p, c) => {
+      opened.push(c);
+      return [];
+    },
+  });
+  const loading = store.getState().latest("p");
+  store.getState().reset("p");
+  resolve([{ id: "old", title: "old" }]);
+  await loading;
+  assert.deepEqual(opened, []);
+  assert.equal(store.getState().byProject.p.sessionId, undefined);
 });

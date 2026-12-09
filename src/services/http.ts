@@ -85,7 +85,8 @@ export const http = {
     request<T>({ method: "POST", url: path, data: body, headers: { "Content-Type": undefined } }),
   get: <T>(path: string, query?: Query) =>
     request<T>({ method: "GET", url: path, params: cleanQuery(query) }),
-  post: <T>(path: string, body?: unknown) => request<T>({ method: "POST", url: path, data: body }),
+  post: <T>(path: string, body?: unknown, options?: { signal?: AbortSignal }) =>
+    request<T>({ method: "POST", url: path, data: body, ...options }),
   put: <T>(path: string, body?: unknown) => request<T>({ method: "PUT", url: path, data: body }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>({ method: "PATCH", url: path, data: body }),

@@ -5,13 +5,16 @@ import { Button, Select, Modal, ErrorMessage, Spinner } from "@/components/ui";
 import { useAssistantStore } from "@/stores/assistant.store";
 import { useTranslation } from "@/providers/LanguageProvider";
 import type { AssistantRetentionDays } from "@/types/assistant-history.types";
+import { AssistantProjectSettings } from "./AssistantProjectSettings";
 
 export function AssistantHistorySettings({
   projectId,
   projectName,
+  canManage = false,
 }: {
   projectId: string;
   projectName: string;
+  canManage?: boolean;
 }) {
   const t = useTranslation();
   const state = useAssistantStore((s) => s.settings[projectId]);
@@ -36,6 +39,7 @@ export function AssistantHistorySettings({
   }
   return (
     <section className="space-y-6">
+      <AssistantProjectSettings projectId={projectId} canManage={canManage} />
       <div>
         <h2 className="text-sm font-semibold">{t("ai.history_settings_title")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{t("ai.history_settings_scope")}</p>

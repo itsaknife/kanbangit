@@ -11,10 +11,11 @@ interface Entry {
   requestId?: string;
   requestText?: string;
   olderCursor?: string;
-  messages: { role: string; text: string; state?: string }[];
+  messages: { role: string; text: string; state?: string; requestId?: string }[];
   sessionId?: string;
   pending?: AssistantReply["action"];
   busy: boolean;
+  processing?: "loading" | "chat" | "confirm" | "cancel";
   error?: string;
 }
 const empty = (): Entry => ({ messages: [], busy: false });
@@ -26,6 +27,14 @@ export const useAssistantStore = create<{
     string,
     { data?: AssistantHistorySettings; loading: boolean; saving: boolean; error?: string }
   >;
+  capabilities: Record<
+    string,
+    { enabled: boolean; tools: string[]; loading: boolean; error?: string }
+  >;
+  loadCapabilities: (p: string, force?: boolean) => Promise<void>;
+  setEnabled: (p: string, enabled: boolean) => Promise<void>;
+  latest: (p: string) => Promise<void>;
+  stop: (p: string) => Promise<void>;
   loadSettings: (p: string) => Promise<void>;
   saveSettings: (p: string, days: AssistantRetentionDays) => Promise<boolean>;
   clearHistory: (p: string) => Promise<boolean>;
@@ -36,7 +45,7 @@ export const useAssistantStore = create<{
   confirm: (p: string) => Promise<void>;
   reset: (p: string) => void;
   clear: () => void;
-  cancel: (p: string) => void;
+  cancel: (p: string) => Promise<void>;
 }>((set, get) => {
   const update = (p: string, patch: Partial<Entry>) =>
     set((s) => ({
@@ -46,6 +55,8 @@ export const useAssistantStore = create<{
   const versions = new Map<string, number>();
   const settingsVersions = new Map<string, number>();
   const historyVersions = new Map<string, number>();
+  const controllers = new Map<string, AbortController>();
+  const capabilityVersions = new Map<string, number>();
   const updateSettings = (
     p: string,
     patch: Partial<{
@@ -65,6 +76,72 @@ export const useAssistantStore = create<{
     byProject: {},
     history: {},
     settings: {},
+    capabilities: {},
+    loadCapabilities: async (p, force = false) => {
+      if (get().capabilities[p]?.loading && !force) return;
+      const currentEpoch = epoch;
+      const version = (capabilityVersions.get(p) ?? 0) + 1;
+      capabilityVersions.set(p, version);
+      set((s) => ({
+        capabilities: { ...s.capabilities, [p]: { enabled: true, tools: [], loading: true } },
+      }));
+      try {
+        const data = await assistantService.capabilities(p);
+        if (currentEpoch !== epoch || capabilityVersions.get(p) !== version) return;
+        set((s) => ({ capabilities: { ...s.capabilities, [p]: { ...data, loading: false } } }));
+        if (!data.enabled) {
+          if (get().byProject[p]?.processing === "chat") await get().stop(p);
+          update(p, { pending: undefined });
+        }
+      } catch (error) {
+        if (currentEpoch === epoch && capabilityVersions.get(p) === version)
+          set((s) => ({
+            capabilities: {
+              ...s.capabilities,
+              [p]: { enabled: false, tools: [], loading: false, error: assistantErrorKey(error) },
+            },
+          }));
+      }
+    },
+    setEnabled: async (p, enabled) => {
+      await assistantService.setEnabled(p, enabled);
+      await get().loadCapabilities(p, true);
+    },
+    latest: async (p) => {
+      if (
+        get().byProject[p]?.sessionId ||
+        get().byProject[p]?.messages.length ||
+        get().byProject[p]?.busy
+      )
+        return;
+      const version = versions.get(p) ?? 0;
+      const currentEpoch = epoch;
+      await get().list(p);
+      if (currentEpoch !== epoch || version !== (versions.get(p) ?? 0)) return;
+      const recent = get().history[p]?.items[0];
+      if (recent && !get().byProject[p]?.messages.length && !get().byProject[p]?.busy)
+        await get().open(p, recent.id);
+    },
+    stop: async (p) => {
+      const entry = get().byProject[p];
+      if (entry?.processing !== "chat" || !entry.requestId) return;
+      const r = entry.requestId;
+      const version = (versions.get(p) ?? 0) + 1;
+      versions.set(p, version);
+      controllers.get(p)?.abort();
+      controllers.delete(p);
+      update(p, {
+        busy: false,
+        processing: undefined,
+        pending: undefined,
+        messages: entry.messages.map((m) => (m.requestId === r ? { ...m, state: "CANCELED" } : m)),
+      });
+      try {
+        await assistantService.cancelRequest(p, r);
+      } catch {
+        if (versions.get(p) === version) update(p, { error: "ai.assistant_cancel_failed" });
+      }
+    },
     loadSettings: async (p) => {
       if (get().settings[p]?.saving || get().settings[p]?.loading) return;
       const currentEpoch = epoch;
@@ -117,9 +194,11 @@ export const useAssistantStore = create<{
       }
     },
     clear: () => {
+      for (const controller of controllers.values()) controller.abort();
+      controllers.clear();
       epoch++;
       for (const key of versions.keys()) versions.set(key, (versions.get(key) ?? 0) + 1);
-      set({ byProject: {}, history: {}, settings: {} });
+      set({ byProject: {}, history: {}, settings: {}, capabilities: {} });
     },
     list: async (p, more = false) => {
       const currentEpoch = epoch;
@@ -156,7 +235,7 @@ export const useAssistantStore = create<{
       const version = (versions.get(p) ?? 0) + 1;
       versions.set(p, version);
       const previous = get().byProject[p];
-      update(p, { busy: true, error: undefined, pending: undefined });
+      update(p, { busy: true, processing: "loading", error: undefined, pending: undefined });
       try {
         const rows = await assistantService.messages(
           p,
@@ -178,7 +257,7 @@ export const useAssistantStore = create<{
       } catch (error) {
         if (versions.get(p) === version) update(p, { error: assistantErrorKey(error) });
       } finally {
-        if (versions.get(p) === version) update(p, { busy: false });
+        if (versions.get(p) === version) update(p, { busy: false, processing: undefined });
       }
     },
     remove: async (p, c) => {
@@ -193,6 +272,7 @@ export const useAssistantStore = create<{
     },
 
     reset: (p) => {
+      if (get().byProject[p]?.processing === "chat") void get().stop(p);
       versions.set(p, (versions.get(p) ?? 0) + 1);
       update(p, {
         ...empty(),
@@ -202,23 +282,62 @@ export const useAssistantStore = create<{
         olderCursor: undefined,
         requestId: undefined,
         requestText: undefined,
+        processing: undefined,
       });
     },
-    cancel: (p) => update(p, { pending: undefined }),
+    cancel: async (p) => {
+      const entry = get().byProject[p];
+      if (!entry?.pending || entry.busy) return;
+      const actionId = entry.pending.id;
+      const currentEpoch = epoch;
+      const version = versions.get(p) ?? 0;
+      const current = () => currentEpoch === epoch && version === (versions.get(p) ?? 0);
+      update(p, { busy: true, processing: "cancel", error: undefined });
+      try {
+        await assistantService.cancelAction(p, actionId);
+        if (current() && get().byProject[p]?.pending?.id === actionId)
+          update(p, { pending: undefined });
+      } catch {
+        if (current()) update(p, { error: "ai.assistant_cancel_failed" });
+      } finally {
+        if (current()) update(p, { busy: false, processing: undefined });
+      }
+    },
     send: async (p, text, lang) => {
       const e = get().byProject[p] ?? empty();
       if (e.busy || e.pending || get().settings[p]?.saving) return;
       const version = versions.get(p) ?? 0;
-      const requestId = e.requestText === text && e.requestId ? e.requestId : crypto.randomUUID();
-      update(p, { busy: true, error: undefined, requestId, requestText: text });
+      if (get().capabilities[p]?.enabled === false) return;
+      const requestId = crypto.randomUUID();
+      const controller = new AbortController();
+      controllers.set(p, controller);
+      const prior = e.messages.filter(
+        (m) =>
+          !(m.role === "user" && m.text === text && ["FAILED", "CANCELED"].includes(m.state ?? "")),
+      );
+      const messages = [...prior, { role: "user", text, state: "PENDING", requestId }];
+      update(p, {
+        busy: true,
+        processing: "chat",
+        error: undefined,
+        requestId,
+        requestText: text,
+        messages,
+      });
       try {
-        const r = await assistantService.chat(p, text, lang, e.sessionId, requestId);
+        const r = await assistantService.chat(
+          p,
+          text,
+          lang,
+          e.sessionId,
+          requestId,
+          controller.signal,
+        );
         if ((versions.get(p) ?? 0) !== version) return;
         update(p, {
           sessionId: r.sessionId,
           messages: [
-            ...e.messages,
-            { role: "user", text },
+            ...messages.map((m) => (m.requestId === requestId ? { ...m, state: "COMPLETE" } : m)),
             { role: "assistant", text: r.text },
           ].slice(-20),
           pending: r.action,
@@ -226,16 +345,27 @@ export const useAssistantStore = create<{
           requestText: undefined,
         });
       } catch (error) {
-        if ((versions.get(p) ?? 0) === version) update(p, { error: assistantErrorKey(error) });
+        if ((versions.get(p) ?? 0) === version) {
+          update(p, {
+            error: assistantErrorKey(error),
+            messages: messages.map((m) =>
+              m.requestId === requestId ? { ...m, state: "FAILED" } : m,
+            ),
+          });
+          await assistantService.cancelRequest(p, requestId).catch(() => undefined);
+        }
       } finally {
-        if ((versions.get(p) ?? 0) === version) update(p, { busy: false });
+        if ((versions.get(p) ?? 0) === version) {
+          controllers.delete(p);
+          update(p, { busy: false, processing: undefined });
+        }
       }
     },
     confirm: async (p) => {
       const version = versions.get(p) ?? 0;
       const e = get().byProject[p];
       if (!e?.pending || e.busy || get().settings[p]?.saving) return;
-      update(p, { busy: true, error: undefined });
+      update(p, { busy: true, processing: "confirm", error: undefined });
       try {
         const r = await assistantService.confirm(p, e.pending.id);
         if ((versions.get(p) ?? 0) !== version) return;
@@ -253,7 +383,7 @@ export const useAssistantStore = create<{
       } catch (error) {
         if ((versions.get(p) ?? 0) === version) update(p, { error: assistantErrorKey(error) });
       } finally {
-        if ((versions.get(p) ?? 0) === version) update(p, { busy: false });
+        if ((versions.get(p) ?? 0) === version) update(p, { busy: false, processing: undefined });
       }
     },
   };
