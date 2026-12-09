@@ -71,6 +71,8 @@ function mount(file, exportName, mocks) {
       if (name === "@/providers/LanguageProvider") return require("./helpers/i18n.mjs");
       if (name === "@/components/notifications/NotificationPreferences")
         return { NotificationPreferences: "NotificationPreferences" };
+      if (name === "@/components/ai/AssistantHistorySettings")
+        return { AssistantHistorySettings: "AssistantHistorySettings" };
       if (name === "./GithubSyncSettings") return { GithubSyncSettings: "GithubSyncSettings" };
       if (name === "./DuplicateDetectionSettings")
         return { DuplicateDetectionSettings: "DuplicateDetectionSettings" };

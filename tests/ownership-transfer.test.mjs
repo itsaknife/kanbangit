@@ -21,6 +21,8 @@ function load(file, mocks) {
       if (name === "@/providers/LanguageProvider") return require("./helpers/i18n.mjs");
       if (name === "@/components/notifications/NotificationPreferences")
         return { NotificationPreferences: "NotificationPreferences" };
+      if (name === "@/components/ai/AssistantHistorySettings")
+        return { AssistantHistorySettings: "AssistantHistorySettings" };
       if (name === "./GithubSyncSettings") return { GithubSyncSettings: "GithubSyncSettings" };
       if (name === "./DuplicateDetectionSettings")
         return { DuplicateDetectionSettings: "DuplicateDetectionSettings" };
@@ -382,6 +384,15 @@ test("Project Settings has an Owner-only transfer entry and matching danger-outl
       assert.equal(
         nodes().some((node) => node.type === "NotificationPreferences"),
         !canManage,
+      );
+      const personalSettings = elements(render({ assistantOnly: true }));
+      assert.ok(personalSettings.some((node) => node.type === "AssistantHistorySettings"));
+      assert.ok(
+        !personalSettings.some((node) =>
+          ["GithubSyncSettings", "DuplicateDetectionSettings", "NotificationPreferences"].includes(
+            node.type,
+          ),
+        ),
       );
       if (!canManage) {
         assert.ok(

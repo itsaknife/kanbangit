@@ -13,10 +13,12 @@ import { NotificationPreferences } from "@/components/notifications/Notification
 import { GithubSyncSettings } from "./GithubSyncSettings";
 import { DuplicateDetectionSettings } from "./DuplicateDetectionSettings";
 import { ROUTES } from "@/constants";
+import { AssistantHistorySettings } from "@/components/ai/AssistantHistorySettings";
 
 export function ProjectSettings({
   notificationsOnly = false,
-}: { notificationsOnly?: boolean } = {}) {
+  assistantOnly = false,
+}: { notificationsOnly?: boolean; assistantOnly?: boolean } = {}) {
   const t = useTranslation();
   const id = useRepoId();
   const { repository, loading, error: loadError } = useRepository(id);
@@ -53,7 +55,7 @@ export function ProjectSettings({
         {repository.canManage && (
           <Link
             className="pb-2 hover:text-foreground"
-            aria-current={!notificationsOnly ? "page" : undefined}
+            aria-current={!notificationsOnly && !assistantOnly ? "page" : undefined}
             href={`/projects/${id}/settings`}
           >
             {t("common.generalSettings")}
@@ -61,13 +63,29 @@ export function ProjectSettings({
         )}
         <Link
           className="pb-2 hover:text-foreground"
-          aria-current={notificationsOnly || !repository.canManage ? "page" : undefined}
+          aria-current={
+            !assistantOnly && (notificationsOnly || !repository.canManage) ? "page" : undefined
+          }
           href={`/projects/${id}/settings/notifications`}
         >
           {t("common.notifications")}
         </Link>
+        <Link
+          className="pb-2 hover:text-foreground"
+          aria-current={assistantOnly ? "page" : undefined}
+          href={`/projects/${id}/settings/assistant`}
+        >
+          {t("ai.assistant_title")}
+        </Link>
       </nav>
-      {repository.canManage && !notificationsOnly ? (
+      {assistantOnly ? (
+        <AssistantHistorySettings
+          key={id}
+          projectId={id}
+          projectName={currentName}
+          canManage={repository.canManage}
+        />
+      ) : repository.canManage && !notificationsOnly ? (
         <>
           <form
             className="space-y-4"
