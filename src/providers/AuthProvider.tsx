@@ -4,6 +4,8 @@ import { createContext, type ReactNode } from "react";
 import { useAsync } from "@/hooks/useAsync";
 import { ApiError, authService, disconnectSocket } from "@/services";
 import type { User } from "@/types";
+import { clearAssistantRequests } from "@/utils/assistantRecovery";
+import { useAssistantStore } from "@/stores/assistant.store";
 
 export interface AuthContextValue {
   user: User | null;
@@ -33,6 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     await authService.logout();
     disconnectSocket();
+    clearAssistantRequests();
+    useAssistantStore.getState().clear();
     setData(() => null);
   };
 

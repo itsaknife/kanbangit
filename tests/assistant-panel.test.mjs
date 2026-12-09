@@ -55,6 +55,8 @@ function fixture(messages = [], processing) {
     latest: () => calls.push(["latest"]),
     open: async () => {},
     clear: () => {},
+    initialize: () => {},
+    recover: () => calls.push(["recover"]),
   };
   const useStore = (select) => select(state);
   useStore.getState = () => state;
@@ -146,7 +148,7 @@ test("history occupies its own screen and back restores the transcript", () => {
   assert.ok(nodes(f.render()).some((n) => n.props?.role === "log"));
   assert.ok(!nodes(f.render()).some((n) => n.type === "AssistantHistoryList"));
 });
-test("processing provides a stop control and closing also cancels the chat request", () => {
+test("processing provides explicit stop while closing the panel keeps the request running", () => {
   const f = fixture([{ role: "user", text: "Working", state: "PENDING" }], "chat");
   assert.ok(nodes(f.render()).some((n) => n.props?.role === "status"));
   nodes(f.render())
@@ -159,8 +161,5 @@ test("processing provides a stop control and closing also cancels the chat reque
     .props.onClick();
   assert.deepEqual(f.calls, [["stop", "p"]]);
   f.render().props.onOpenChange(false);
-  assert.deepEqual(f.calls, [
-    ["stop", "p"],
-    ["stop", "p"],
-  ]);
+  assert.deepEqual(f.calls, [["stop", "p"]]);
 });

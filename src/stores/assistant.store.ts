@@ -3,6 +3,11 @@ import { create } from "zustand";
 import { assistantService, type AssistantReply } from "@/services/assistant.service";
 import type { Conversation, HistoryMessage } from "@/services/assistant.service";
 import { assistantErrorKey } from "@/utils/assistantError";
+import {
+  readAssistantRequest,
+  writeAssistantRequest,
+  clearAssistantRequests,
+} from "@/utils/assistantRecovery";
 import type {
   AssistantHistorySettings,
   AssistantRetentionDays,
@@ -10,12 +15,13 @@ import type {
 interface Entry {
   requestId?: string;
   requestText?: string;
+  recovery?: "UNKNOWN" | "PROCESSING" | "NOT_FOUND";
   olderCursor?: string;
   messages: { role: string; text: string; state?: string; requestId?: string }[];
   sessionId?: string;
   pending?: AssistantReply["action"];
   busy: boolean;
-  processing?: "loading" | "chat" | "confirm" | "cancel";
+  processing?: "loading" | "chat" | "confirm" | "cancel" | "recover";
   error?: string;
 }
 const empty = (): Entry => ({ messages: [], busy: false });
@@ -35,6 +41,8 @@ export const useAssistantStore = create<{
   setEnabled: (p: string, enabled: boolean) => Promise<void>;
   latest: (p: string) => Promise<void>;
   stop: (p: string) => Promise<void>;
+  initialize: (userId?: string) => void;
+  recover: (p: string) => Promise<void>;
   loadSettings: (p: string) => Promise<void>;
   saveSettings: (p: string, days: AssistantRetentionDays) => Promise<boolean>;
   clearHistory: (p: string) => Promise<boolean>;
@@ -52,6 +60,7 @@ export const useAssistantStore = create<{
       byProject: { ...s.byProject, [p]: { ...empty(), ...s.byProject[p], ...patch } },
     }));
   let epoch = 0;
+  let account: string | undefined;
   const versions = new Map<string, number>();
   const settingsVersions = new Map<string, number>();
   const historyVersions = new Map<string, number>();
@@ -77,6 +86,81 @@ export const useAssistantStore = create<{
     history: {},
     settings: {},
     capabilities: {},
+    initialize: (userId) => {
+      if (account === userId) return;
+      if (account) clearAssistantRequests(account);
+      for (const controller of controllers.values()) controller.abort();
+      controllers.clear();
+      for (const p of new Set([...versions.keys(), ...Object.keys(get().byProject)]))
+        versions.set(p, (versions.get(p) ?? 0) + 1);
+      epoch++;
+      account = userId;
+      set({ byProject: {}, history: {}, settings: {}, capabilities: {} });
+    },
+    recover: async (p) => {
+      const entry = get().byProject[p] ?? empty();
+      const marker = readAssistantRequest(account, p);
+      const id = entry.requestId ?? marker?.requestId;
+      if (!id || entry.busy || get().settings[p]?.saving) return;
+      const currentEpoch = epoch,
+        version = versions.get(p) ?? 0;
+      const current = () => currentEpoch === epoch && version === (versions.get(p) ?? 0);
+      update(p, { busy: true, processing: "recover", requestId: id, error: undefined });
+      try {
+        const result = await assistantService.recover(p, id);
+        if (!current()) return;
+        if (result.state === "PROCESSING" || result.state === "NOT_FOUND") {
+          update(p, { recovery: result.state });
+          return;
+        }
+        writeAssistantRequest(account, p);
+        if (result.reply) {
+          const reply = result.reply;
+          const prior = entry.messages.filter((m) => m.requestId !== id);
+          update(p, {
+            sessionId: reply.sessionId,
+            requestId: undefined,
+            requestText: undefined,
+            recovery: undefined,
+            messages: [
+              ...prior,
+              ...(result.userText
+                ? [{ role: "user", text: result.userText, state: "COMPLETE", requestId: id }]
+                : []),
+              { role: "assistant", text: reply.text },
+            ],
+            pending: reply.action,
+          });
+        } else {
+          update(p, {
+            requestId: undefined,
+            requestText: undefined,
+            recovery: undefined,
+            pending: undefined,
+            messages: entry.messages.map((m) =>
+              m.requestId === id ? { ...m, state: "FAILED" } : m,
+            ),
+            error:
+              result.state === "SUCCEEDED"
+                ? undefined
+                : `ai.assistant_recovery_${result.state.toLowerCase()}`,
+          });
+          if (result.state === "SUCCEEDED")
+            update(p, {
+              messages: [
+                ...entry.messages.map((m) =>
+                  m.requestId === id ? { ...m, state: "COMPLETE" } : m,
+                ),
+                { role: "receipt", text: "ai.assistant_recovery_succeeded" },
+              ],
+            });
+        }
+      } catch (error) {
+        if (current()) update(p, { recovery: "UNKNOWN", error: assistantErrorKey(error) });
+      } finally {
+        if (current()) update(p, { busy: false, processing: undefined });
+      }
+    },
     loadCapabilities: async (p, force = false) => {
       if (get().capabilities[p]?.loading && !force) return;
       const currentEpoch = epoch;
@@ -108,6 +192,10 @@ export const useAssistantStore = create<{
       await get().loadCapabilities(p, true);
     },
     latest: async (p) => {
+      if (readAssistantRequest(account, p) || get().byProject[p]?.recovery) {
+        await get().recover(p);
+        return;
+      }
       if (
         get().byProject[p]?.sessionId ||
         get().byProject[p]?.messages.length ||
@@ -124,22 +212,36 @@ export const useAssistantStore = create<{
     },
     stop: async (p) => {
       const entry = get().byProject[p];
-      if (entry?.processing !== "chat" || !entry.requestId) return;
+      if (!entry?.requestId || (entry.processing !== "chat" && !entry.recovery)) return;
       const r = entry.requestId;
       const version = (versions.get(p) ?? 0) + 1;
       versions.set(p, version);
-      controllers.get(p)?.abort();
-      controllers.delete(p);
       update(p, {
-        busy: false,
-        processing: undefined,
-        pending: undefined,
-        messages: entry.messages.map((m) => (m.requestId === r ? { ...m, state: "CANCELED" } : m)),
+        busy: true,
+        processing: "cancel",
       });
       try {
         await assistantService.cancelRequest(p, r);
+        controllers.get(p)?.abort();
+        controllers.delete(p);
+        if (versions.get(p) !== version) return;
+        writeAssistantRequest(account, p);
+        update(p, {
+          requestId: undefined,
+          requestText: undefined,
+          recovery: undefined,
+          pending: undefined,
+          messages: entry.messages.map((m) =>
+            m.requestId === r ? { ...m, state: "CANCELED" } : m,
+          ),
+        });
       } catch {
-        if (versions.get(p) === version) update(p, { error: "ai.assistant_cancel_failed" });
+        controllers.get(p)?.abort();
+        controllers.delete(p);
+        if (versions.get(p) === version)
+          update(p, { recovery: "UNKNOWN", error: "ai.assistant_cancel_failed" });
+      } finally {
+        if (versions.get(p) === version) update(p, { busy: false, processing: undefined });
       }
     },
     loadSettings: async (p) => {
@@ -182,6 +284,10 @@ export const useAssistantStore = create<{
       try {
         await assistantService.clearHistory(p);
         if (currentEpoch !== epoch) return false;
+        writeAssistantRequest(account, p);
+        controllers.get(p)?.abort();
+        controllers.delete(p);
+        update(p, { busy: false, recovery: undefined, requestId: undefined });
         historyVersions.set(p, (historyVersions.get(p) ?? 0) + 1);
         get().reset(p);
         set((s) => ({ history: { ...s.history, [p]: { items: [], loading: false } } }));
@@ -194,10 +300,12 @@ export const useAssistantStore = create<{
       }
     },
     clear: () => {
+      clearAssistantRequests();
       for (const controller of controllers.values()) controller.abort();
       controllers.clear();
       epoch++;
-      for (const key of versions.keys()) versions.set(key, (versions.get(key) ?? 0) + 1);
+      for (const key of new Set([...versions.keys(), ...Object.keys(get().byProject)]))
+        versions.set(key, (versions.get(key) ?? 0) + 1);
       set({ byProject: {}, history: {}, settings: {}, capabilities: {} });
     },
     list: async (p, more = false) => {
@@ -231,7 +339,13 @@ export const useAssistantStore = create<{
       }
     },
     open: async (p, c, more = false) => {
-      if (get().byProject[p]?.busy || get().settings[p]?.saving) return;
+      if (
+        get().byProject[p]?.busy ||
+        get().byProject[p]?.recovery ||
+        readAssistantRequest(account, p) ||
+        get().settings[p]?.saving
+      )
+        return;
       const version = (versions.get(p) ?? 0) + 1;
       versions.set(p, version);
       const previous = get().byProject[p];
@@ -267,11 +381,23 @@ export const useAssistantStore = create<{
         update(p, { error: assistantErrorKey(error) });
         throw error;
       }
-      if (get().byProject[p]?.sessionId === c) get().reset(p);
+      if (get().byProject[p]?.sessionId === c) {
+        writeAssistantRequest(account, p);
+        controllers.get(p)?.abort();
+        controllers.delete(p);
+        update(p, { busy: false, recovery: undefined, requestId: undefined });
+        get().reset(p);
+      }
       await get().list(p);
     },
 
     reset: (p) => {
+      if (
+        get().byProject[p]?.busy ||
+        get().byProject[p]?.recovery ||
+        readAssistantRequest(account, p)
+      )
+        return;
       if (get().byProject[p]?.processing === "chat") void get().stop(p);
       versions.set(p, (versions.get(p) ?? 0) + 1);
       update(p, {
@@ -306,9 +432,14 @@ export const useAssistantStore = create<{
     send: async (p, text, lang) => {
       const e = get().byProject[p] ?? empty();
       if (e.busy || e.pending || get().settings[p]?.saving) return;
+      if (e.recovery || readAssistantRequest(account, p)) {
+        await get().recover(p);
+        return;
+      }
       const version = versions.get(p) ?? 0;
       if (get().capabilities[p]?.enabled === false) return;
       const requestId = crypto.randomUUID();
+      writeAssistantRequest(account, p, { requestId, startedAt: Date.now() });
       const controller = new AbortController();
       controllers.set(p, controller);
       const prior = e.messages.filter(
@@ -334,6 +465,7 @@ export const useAssistantStore = create<{
           controller.signal,
         );
         if ((versions.get(p) ?? 0) !== version) return;
+        writeAssistantRequest(account, p);
         update(p, {
           sessionId: r.sessionId,
           messages: [
@@ -352,7 +484,7 @@ export const useAssistantStore = create<{
               m.requestId === requestId ? { ...m, state: "FAILED" } : m,
             ),
           });
-          await assistantService.cancelRequest(p, requestId).catch(() => undefined);
+          update(p, { recovery: "UNKNOWN" });
         }
       } finally {
         if ((versions.get(p) ?? 0) === version) {

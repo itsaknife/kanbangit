@@ -39,6 +39,7 @@ export function Assistant() {
   const loadingRecent = !entry?.messages.length && (historyLoading || capability?.loading);
   const send = useAssistantStore((s) => s.send);
   const stop = useAssistantStore((s) => s.stop);
+  const recover = useAssistantStore((s) => s.recover);
   const reset = useAssistantStore((s) => s.reset);
   const loadCapabilities = useAssistantStore((s) => s.loadCapabilities);
   const latest = useAssistantStore((s) => s.latest);
@@ -48,14 +49,8 @@ export function Assistant() {
   const tail = `${lastMessage?.role}:${lastMessage?.text}`;
   const chatting = entry?.processing === "chat";
   useEffect(() => {
-    useAssistantStore.getState().clear();
+    useAssistantStore.getState().initialize(user?.id);
   }, [user?.id]);
-  useEffect(
-    () => () => {
-      void stop(p);
-    },
-    [p, stop],
-  );
   useEffect(() => {
     if (previousProject.current !== p && visible) {
       void loadCapabilities(p);
@@ -71,7 +66,6 @@ export function Assistant() {
       });
   }, [visible, view, tail, chatting, entry?.pending]);
   const changeOpen = (next: boolean) => {
-    if (!next && entry?.processing === "chat") void stop(p);
     setVisible(next);
     if (next) {
       setView("chat");
@@ -106,7 +100,7 @@ export function Assistant() {
               <Button
                 size="icon"
                 variant="ghost"
-                disabled={entry?.busy}
+                disabled={entry?.busy || !!entry?.recovery}
                 onClick={() => {
                   setView(view === "chat" ? "history" : "chat");
                 }}
@@ -131,7 +125,7 @@ export function Assistant() {
               <Button
                 variant="ghost"
                 size="icon"
-                disabled={entry?.busy}
+                disabled={entry?.busy || !!entry?.recovery}
                 aria-label={t("ai.assistant_new")}
                 onClick={() => {
                   reset(p);
@@ -186,7 +180,7 @@ export function Assistant() {
                         <div className="whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-muted px-3 py-2.5 text-sm">
                           {m.text}
                         </div>
-                        {m.state === "FAILED" || m.state === "CANCELED" ? (
+                        {(m.state === "FAILED" || m.state === "CANCELED") && !entry.recovery ? (
                           <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
                             <span>
                               {t(
@@ -230,16 +224,37 @@ export function Assistant() {
                           ? "ai.assistant_loading"
                           : entry?.processing === "confirm"
                             ? "ai.assistant_confirming"
-                            : entry?.processing === "cancel"
-                              ? "ai.assistant_canceling"
-                              : entry?.processing === "loading"
-                                ? "ai.assistant_loading"
-                                : "ai.assistant_processing",
+                            : entry?.processing === "recover"
+                              ? "ai.assistant_recovering"
+                              : entry?.processing === "cancel"
+                                ? "ai.assistant_canceling"
+                                : entry?.processing === "loading"
+                                  ? "ai.assistant_loading"
+                                  : "ai.assistant_processing",
                       )}
                     </span>
                   </div>
                 )}
                 {entry?.pending && <AssistantActionPreview projectId={p} />}
+                {entry?.recovery && (
+                  <section className="space-y-2 rounded-lg border p-3 text-sm" role="status">
+                    <p>{t(`ai.assistant_recovery_${entry.recovery.toLowerCase()}`)}</p>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={entry.busy}
+                        onClick={() => void stop(p)}
+                      >
+                        {t("ai.assistant_stop")}
+                      </Button>
+                      <Button size="sm" disabled={entry.busy} onClick={() => void recover(p)}>
+                        <RotateCcw className="size-3" />
+                        {t("ai.assistant_check_request")}
+                      </Button>
+                    </div>
+                  </section>
+                )}
                 {(!entry?.messages.length || suggestions) && !entry?.busy && enabled && (
                   <div className="space-y-2">
                     <p className="text-xs text-muted-foreground">{t("ai.assistant_suggestions")}</p>
@@ -297,6 +312,7 @@ export function Assistant() {
                       !enabled ||
                       entry?.busy ||
                       !!entry?.pending ||
+                      !!entry?.recovery ||
                       capability?.loading ||
                       loadingRecent
                     }
@@ -342,6 +358,7 @@ export function Assistant() {
                           !draft.trim() ||
                           entry?.busy ||
                           !!entry?.pending ||
+                          !!entry?.recovery ||
                           capability?.loading ||
                           loadingRecent
                         }

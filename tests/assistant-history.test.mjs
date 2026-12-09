@@ -4,6 +4,14 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
 const require = createRequire(import.meta.url);
+const recoveryModule = { exports: {} };
+new Function(
+  "module",
+  "exports",
+  ts.transpileModule(readFileSync("src/utils/assistantRecovery.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText,
+)(recoveryModule, recoveryModule.exports);
 function fixture(overrides = {}) {
   const calls = [];
   const api = {
@@ -14,6 +22,7 @@ function fixture(overrides = {}) {
     updateHistorySettings: async (_p, retentionDays) => ({ retentionDays }),
     clearHistory: async () => ({ deleted: 2 }),
     cancelRequest: async () => ({ canceled: true }),
+    recover: async () => ({ state: "FAILED" }),
     capabilities: async () => ({ enabled: true, role: "MEMBER", tools: ["search_issues"] }),
     chat: async (...args) => {
       calls.push(args);
@@ -29,9 +38,11 @@ function fixture(overrides = {}) {
     (name) =>
       name === "@/services/assistant.service"
         ? { assistantService: api }
-        : name === "@/utils/assistantError"
-          ? { assistantErrorKey: () => "ai.error" }
-          : require(name),
+        : name === "@/utils/assistantRecovery"
+          ? recoveryModule.exports
+          : name === "@/utils/assistantError"
+            ? { assistantErrorKey: () => "ai.error" }
+            : require(name),
     compiled,
     compiled.exports,
   );
@@ -64,6 +75,147 @@ test("cancel waits for the backend, prevents duplicate calls and preserves chat"
   assert.equal(store.getState().byProject.p.pending, undefined);
   assert.deepEqual(store.getState().byProject.p.messages, messages);
   assert.equal(store.getState().byProject.p.busy, false);
+});
+test("network retry recovers the existing action without a second chat request or cancel", async () => {
+  let chats = 0,
+    cancels = 0;
+  const recoveries = [];
+  const { store } = fixture({
+    chat: async () => {
+      chats++;
+      throw new Error("network");
+    },
+    cancelRequest: async () => {
+      cancels++;
+    },
+    recover: async (p, r) => {
+      recoveries.push(r);
+      return {
+        state: "COMPLETE",
+        userText: "create",
+        reply: {
+          sessionId: "c",
+          text: "Review",
+          action: { id: "same-action", payload: { title: "Task" } },
+        },
+      };
+    },
+  });
+  await store.getState().send("p", "create", "en");
+  const id = store.getState().byProject.p.requestId;
+  assert.equal(store.getState().byProject.p.recovery, "UNKNOWN");
+  await store.getState().send("p", "create", "en");
+  assert.equal(chats, 1);
+  assert.equal(cancels, 0);
+  assert.deepEqual(recoveries, [id]);
+  assert.equal(store.getState().byProject.p.pending.id, "same-action");
+});
+test("processing/not-yet-recorded recovery never resends a request", async () => {
+  for (const state of ["PROCESSING", "NOT_FOUND"]) {
+    const { store, calls } = fixture({ recover: async () => ({ state }) });
+    store.setState({
+      byProject: { p: { messages: [], busy: false, requestId: "r", recovery: "UNKNOWN" } },
+    });
+    await store.getState().send("p", "new", "en");
+    assert.equal(calls.length, 0);
+    assert.equal(store.getState().byProject.p.recovery, state);
+    await store.getState().stop("p");
+    assert.equal(store.getState().byProject.p.recovery, undefined);
+  }
+});
+test("a stale recovery response cannot repopulate state after account clear", async () => {
+  let resolve;
+  const { store } = fixture({
+    recover: () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  });
+  store.setState({
+    byProject: { p: { messages: [], busy: false, requestId: "r", recovery: "UNKNOWN" } },
+  });
+  const request = store.getState().recover("p");
+  store.getState().clear();
+  resolve({ state: "COMPLETE", reply: { sessionId: "c", text: "private", action: { id: "a" } } });
+  await request;
+  assert.deepEqual(store.getState().byProject, {});
+});
+test("F5 metadata restores the exact request and contains no chat content", async () => {
+  const values = new Map();
+  const storage = {
+    getItem: (k) => values.get(k) ?? null,
+    setItem: (k, v) => values.set(k, v),
+    removeItem: (k) => values.delete(k),
+  };
+  globalThis.window = { sessionStorage: storage };
+  try {
+    const first = fixture({
+      chat: async () => {
+        throw new Error("network");
+      },
+    });
+    first.store.getState().initialize("u");
+    await first.store.getState().send("p", "private prompt", "en");
+    const stored = [...values.values()].map(JSON.parse);
+    assert.equal(stored.length, 1);
+    assert.deepEqual(Object.keys(stored[0]).sort(), ["requestId", "startedAt"]);
+    const recovered = [];
+    const second = fixture({
+      recover: async (p, id) => {
+        recovered.push(id);
+        return {
+          state: "COMPLETE",
+          userText: "private prompt",
+          reply: { sessionId: "c", text: "Review", action: { id: "a", payload: {} } },
+        };
+      },
+    });
+    second.store.getState().initialize("u");
+    await second.store.getState().latest("p");
+    assert.deepEqual(recovered, [stored[0].requestId]);
+    assert.equal(second.store.getState().byProject.p.pending.id, "a");
+    assert.equal(values.size, 0);
+  } finally {
+    delete globalThis.window;
+  }
+});
+test("switching accounts clears only the previous account markers and does not recover its request", async () => {
+  const storage = {};
+  Object.defineProperties(storage, {
+    getItem: { value: (k) => storage[k] ?? null },
+    setItem: {
+      value: (k, v) => {
+        storage[k] = v;
+      },
+    },
+    removeItem: {
+      value: (k) => {
+        delete storage[k];
+      },
+    },
+  });
+  globalThis.window = { sessionStorage: storage };
+  try {
+    let recoveries = 0;
+    const { store } = fixture({
+      chat: async () => {
+        throw new Error("network");
+      },
+      recover: async () => {
+        recoveries++;
+        return { state: "COMPLETE" };
+      },
+    });
+    store.getState().initialize("first");
+    await store.getState().send("p", "private", "en");
+    assert.equal(Object.keys(storage).length, 1);
+    store.getState().initialize("second");
+    await store.getState().latest("p");
+    assert.equal(recoveries, 0);
+    assert.equal(Object.keys(storage).length, 0);
+  } finally {
+    delete globalThis.window;
+  }
 });
 test("cancel failure keeps the preview available for retry", async () => {
   const { store } = fixture({
@@ -166,6 +318,7 @@ test("retry after failure uses a fresh requestId and replaces the failed local b
     },
   });
   await store.getState().send("p", "hello", "en");
+  await store.getState().recover("p");
   await store.getState().send("p", "hello", "en");
   assert.notEqual(ids[0], ids[1]);
   assert.ok(ids[0]);

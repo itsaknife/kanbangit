@@ -20,6 +20,21 @@ export interface Conversation {
   createdAt: string;
   updatedAt: string;
 }
+export interface AssistantRecovery {
+  state:
+    | "NOT_FOUND"
+    | "PROCESSING"
+    | "FAILED"
+    | "CANCELED"
+    | "EXPIRED"
+    | "UNAVAILABLE"
+    | "DISABLED"
+    | "STALE"
+    | "SUCCEEDED"
+    | "COMPLETE";
+  userText?: string;
+  reply?: AssistantReply;
+}
 export interface HistoryMessage {
   id: string;
   role: string;
@@ -52,6 +67,8 @@ export const assistantService = {
     http.patch<{ aiAssistantEnabled: boolean }>(`/projects/${p}/assistant/settings`, { enabled }),
   cancelRequest: (p: string, r: string) =>
     http.post(`/projects/${p}/assistant/requests/${r}/cancel`, {}),
+  recover: (p: string, r: string) =>
+    http.get<AssistantRecovery>(`/projects/${p}/assistant/requests/${r}`),
   cancelAction: (p: string, a: string) =>
     http.post<{ canceled: boolean }>(`/projects/${p}/assistant/actions/${a}/cancel`, {}),
   chat: (

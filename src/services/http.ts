@@ -1,5 +1,6 @@
 import axios, { isAxiosError, type AxiosRequestConfig } from "axios";
 import { env } from "@/config/env";
+import { clearAssistantRequests } from "@/utils/assistantRecovery";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -33,6 +34,7 @@ async function expireSession(): Promise<void> {
       // Navigate even when the backend cannot clear its cookie.
     } finally {
       // Full navigation also discards authenticated stores and socket connections.
+      clearAssistantRequests();
       window.location.replace("/login?error=session_expired");
     }
   })();
