@@ -40,6 +40,7 @@
   "assistant_review": "Review changes",
   "assistant_confirm": "Confirm action",
   "assistant_canceling": "Canceling action…",
+  "assistant_already_executed": "This action was already completed. Its details were removed when chat history was cleared.",
   "assistant_processing": "Working on your request…",
   "assistant_loading": "Loading conversation…",
   "assistant_confirming": "Saving your changes…",

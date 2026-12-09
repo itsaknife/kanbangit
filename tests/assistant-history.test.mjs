@@ -96,6 +96,19 @@ test("cancel response after account reset does not restore old state", async () 
   await pending;
   assert.deepEqual(store.getState().byProject, {});
 });
+test("a cleaned successful receipt never reconstructs the deleted issue title", async () => {
+  const { store } = fixture({ confirm: async () => ({ alreadyExecuted: true, result: null }) });
+  store.setState({
+    byProject: {
+      p: { messages: [], busy: false, pending: { id: "a", payload: { title: "private title" } } },
+    },
+  });
+  await store.getState().confirm("p");
+  assert.equal(store.getState().byProject.p.pending, undefined);
+  assert.deepEqual(store.getState().byProject.p.messages, [
+    { role: "receipt", text: "ai.assistant_already_executed" },
+  ]);
+});
 test("opening history restores text, not an executable action", async () => {
   const { store } = fixture({
     messages: async () => [

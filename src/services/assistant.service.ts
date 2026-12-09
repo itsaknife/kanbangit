@@ -73,8 +73,11 @@ export const assistantService = {
       { signal },
     ),
   confirm: (p: string, a: string) =>
-    http.post<{ result: { id: string; title: string; issueCode: string; syncStatus: string } }>(
-      `/projects/${p}/assistant/actions/${a}/confirm`,
-      {},
-    ),
+    http.post<
+      | {
+          result: { id: string; title: string; issueCode: string; syncStatus: string };
+          alreadyExecuted?: false;
+        }
+      | { result: null; alreadyExecuted: true }
+    >(`/projects/${p}/assistant/actions/${a}/confirm`, {}),
 };

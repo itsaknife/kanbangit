@@ -374,9 +374,11 @@ export const useAssistantStore = create<{
           messages: [
             ...e.messages,
             {
-              role: "result",
-              text:
-                r.result.title ?? String(e.pending.payload.title ?? e.pending.before?.title ?? ""),
+              role: r.alreadyExecuted ? "receipt" : "result",
+              text: r.alreadyExecuted
+                ? "ai.assistant_already_executed"
+                : (r.result.title ??
+                  String(e.pending.payload.title ?? e.pending.before?.title ?? "")),
             },
           ],
         });

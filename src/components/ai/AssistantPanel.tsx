@@ -207,6 +207,8 @@ export function Assistant() {
                           </div>
                         ) : null}
                       </>
+                    ) : m.role === "receipt" ? (
+                      <p className="text-muted-foreground">{t(m.text)}</p>
                     ) : m.role === "result" ? (
                       <p className="text-emerald-600 dark:text-emerald-400">
                         {t("ai.assistant_success")} {m.text}

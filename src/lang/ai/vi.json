@@ -40,6 +40,7 @@
   "assistant_review": "Xem trước thay đổi",
   "assistant_confirm": "Xác nhận thực hiện",
   "assistant_canceling": "Đang hủy thao tác…",
+  "assistant_already_executed": "Thao tác này đã hoàn tất. Chi tiết đã được xóa khi dọn lịch sử chat.",
   "assistant_processing": "Đang xử lý…",
   "assistant_loading": "Đang tải hội thoại…",
   "assistant_confirming": "Đang lưu thay đổi…",
