@@ -1,4 +1,6 @@
 {
+  "loggedTimeByMember": "Thời gian đã ghi nhận theo thành viên",
+  "noProjectMembers": "Project chưa có thành viên.",
   "previousWeek": "← Tuần trước",
   "nextWeek": "Tuần sau →",
   "totalIssues": "Tổng số issue",

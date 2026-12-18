@@ -6,6 +6,7 @@ import { ROUTES } from "@/constants";
 import { AssigneeAvatars } from "@/components/issues";
 import { IssueTracker } from "@/components/issues/IssueTracker";
 import { IssuePriority } from "@/components/issues/IssuePriority";
+import { IssueProgressIndicator } from "@/components/issues/IssueProgressIndicator";
 import type { Issue } from "@/types";
 
 interface BoardCardContentProps {
@@ -22,7 +23,10 @@ export function BoardCardContent({ issue, repoId }: BoardCardContentProps) {
           <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">
             {issue.issueCode}
           </span>
-          <AssigneeAvatars assignees={issue.assignees} />
+          <span className="flex items-center gap-2">
+            <AssigneeAvatars assignees={issue.assignees} />
+            <IssueProgressIndicator progress={issue.progress} />
+          </span>
         </div>
         <Tooltip content={issue.title}>
           <Link

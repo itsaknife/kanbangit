@@ -3,6 +3,7 @@ import { useTranslation } from "@/providers/LanguageProvider";
 import { ISSUE_PRIORITIES } from "@/utils/issuePriority";
 import type { IssuePriority } from "@/types/issue.types";
 import { PriorityIcon } from "./IssuePriority";
+import { IssueProgressSlider } from "./IssueProgressSlider";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTrackersStore } from "@/stores/trackers.store";
 import { useTeamsStore } from "@/stores/teams.store";
@@ -29,6 +30,7 @@ import { useIssuesStore } from "@/stores/issues.store";
 import type { IssueStatus } from "@/types";
 interface IssueFormValues {
   priority: IssuePriority;
+  progress: string;
   title: string;
   body: string;
   assigneeId: string;
@@ -40,16 +42,18 @@ interface IssueFormValues {
   trackerId: string;
   teamId: string;
 }
+type IssueFormPayload = CreateIssuePayload & { progress?: number };
 interface IssueFormProps {
   initialValues?: Partial<IssueFormValues>;
   issueId?: string;
   initialAssignee?: UserSummary;
   submitLabel: string;
   checkDuplicate?: boolean;
-  onSubmit: (payload: CreateIssuePayload) => Promise<void>;
+  onSubmit: (payload: IssueFormPayload) => Promise<void>;
   onCancel: () => void;
   layout?: "dialog" | "page";
   properties?: ReactNode;
+  canUpdateProgress?: boolean;
 }
 export function IssueForm({
   initialValues,
@@ -61,6 +65,7 @@ export function IssueForm({
   onCancel,
   layout = "dialog",
   properties,
+  canUpdateProgress = false,
 }: IssueFormProps) {
   const t = useTranslation();
   const repoId = useRepoId();
@@ -74,10 +79,12 @@ export function IssueForm({
     parentId: "",
     status: "todo",
     priority: "normal",
+    progress: "0",
     trackerId: "",
     teamId: "",
     ...initialValues,
   });
+  const [progressChanged, setProgressChanged] = useState(false);
   const { assignees, loading: assigneesLoading, error: assigneesError } = useAssignees(repoId);
   const teams = useTeamsStore((s) => s.byProject[repoId]);
   const loadTeams = useTeamsStore((s) => s.load);
@@ -116,7 +123,7 @@ export function IssueForm({
   const { result, checking, check, reset } = useDuplicateCheck(repoId);
   const checkingLock = useRef(false);
   const creatingLock = useRef(false);
-  const pendingPayload = useRef<CreateIssuePayload | null>(null);
+  const pendingPayload = useRef<IssueFormPayload | null>(null);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -128,7 +135,7 @@ export function IssueForm({
     setValues((current) => ({ ...current, [key]: value }));
     reset();
   };
-  const buildPayload = (): CreateIssuePayload => ({
+  const buildPayload = (): IssueFormPayload => ({
     trackerId,
     priority: values.priority,
     // Keep the historical team when only unrelated fields are edited.
@@ -141,6 +148,9 @@ export function IssueForm({
     estimateMinutes: values.estimateHours === "" ? null : Number(values.estimateHours) * 60,
     parentId: values.parentId || null,
     ...(properties ? {} : { status: values.status }),
+    ...(issueId && canUpdateProgress && progressChanged
+      ? { progress: Number(values.progress) }
+      : {}),
   });
 
   const submit = async (payload = buildPayload()) => {
@@ -407,6 +417,21 @@ export function IssueForm({
               max={values.endDate || undefined}
               onChange={(value) => updateValue("startDate", value)}
             />
+            {issueId && (
+              <IssueProgressSlider
+                value={
+                  progressChanged
+                    ? Number(values.progress)
+                    : Number(initialValues?.progress ?? 0)
+                }
+                canUpdate={canUpdateProgress}
+                disabled={checking || submitting}
+                onChange={(progress) => {
+                  updateValue("progress", String(progress));
+                  setProgressChanged(true);
+                }}
+              />
+            )}
             <DatePicker
               name="endDate"
               placeholder={dialog ? t("common.end") : undefined}

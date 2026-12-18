@@ -20,10 +20,7 @@ export const issueService = {
       });
       // Support the unpaginated contract while an existing backend process is upgraded.
       if (Array.isArray(response)) {
-        if (page !== 1)
-          throw new Error(
-            "common.theIssueAPIResponseChangedWhileLoading",
-          );
+        if (page !== 1) throw new Error("common.theIssueAPIResponseChangedWhileLoading");
         return response;
       }
       if (
@@ -33,9 +30,7 @@ export const issueService = {
         !Number.isSafeInteger(response.pagination.totalPages) ||
         response.pagination.totalPages < 0
       ) {
-        throw new Error(
-          "common.theIssueAPIReturnedInvalidDataRestart",
-        );
+        throw new Error("common.theIssueAPIReturnedInvalidDataRestart");
       }
       issues.push(...response.data);
       totalPages = response.pagination.totalPages;

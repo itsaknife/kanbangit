@@ -9,7 +9,11 @@ import { cn } from "@/utils";
 import { BoardCardContent } from "./BoardCardContent";
 
 /** Thẻ issue có thể kéo-thả giữa các cột. */
-export function BoardCard({ issue }: { issue: Issue }) {
+export function BoardCard({
+  issue,
+}: {
+  issue: Issue;
+}) {
   const repoId = useRepoId();
   const isMoving = useIssuesStore((s) => s.byRepository[repoId]?.isMoving ?? false);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -21,7 +25,7 @@ export function BoardCard({ issue }: { issue: Issue }) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform) }}
-      className={cn("cursor-grab touch-none", isDragging && "opacity-40")}
+      className={cn("cursor-grab touch-pan-y", isDragging && "opacity-40")}
       {...listeners}
       {...attributes}
     >

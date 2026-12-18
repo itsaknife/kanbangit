@@ -13,6 +13,8 @@
   "progressHistory": "Completion history",
   "doneClosed": "Done / Closed",
   "workload": "Member workload",
+  "loggedTimeByMember": "Logged Time by Member",
+  "noProjectMembers": "This project has no members.",
   "time": "Time tracking",
   "loggedTime": "Logged time",
   "deadlines": "Deadline & overdue",

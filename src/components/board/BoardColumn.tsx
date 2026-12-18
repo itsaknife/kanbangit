@@ -14,7 +14,11 @@ interface BoardColumnProps {
 }
 
 /** Một cột của bảng Kanban, là vùng có thể thả thẻ vào. Id vùng thả chính là trạng thái. */
-export function BoardColumn({ status, title, issues }: BoardColumnProps) {
+export function BoardColumn({
+  status,
+  title,
+  issues,
+}: BoardColumnProps) {
   const t = useTranslation();
   const { setNodeRef, isOver } = useDroppable({ id: status });
 
@@ -42,7 +46,12 @@ export function BoardColumn({ status, title, issues }: BoardColumnProps) {
         {issues.length === 0 ? (
           <p className="py-8 text-center text-xs text-muted-foreground">{t("board.noIssuesYet")}</p>
         ) : (
-          issues.map((issue) => <BoardCard key={issue.id} issue={issue} />)
+          issues.map((issue) => (
+            <BoardCard
+              key={issue.id}
+              issue={issue}
+            />
+          ))
         )}
       </div>
     </section>

@@ -143,7 +143,12 @@ export function IssueDetail() {
           parentId: issue.parentId ?? "",
           status: issue.status,
           priority: issue.priority ?? "normal",
+          progress: String(issue.progress ?? 0),
         }}
+        canUpdateProgress={
+          repository?.canManage === true ||
+          (!!repository?.currentMemberId && issue.assigneeId === repository.currentMemberId)
+        }
         properties={
           <div className="space-y-1.5">
             <Select
