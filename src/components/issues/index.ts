@@ -7,5 +7,7 @@ export * from "./DueDatePicker";
 export * from "./IssueFilterBar";
 export * from "./IssueForm";
 export * from "./IssueItem";
+export * from "./IssueProgressSlider";
+export * from "./IssueProgressIndicator";
 export * from "./IssueLabels";
 export * from "./IssueList";

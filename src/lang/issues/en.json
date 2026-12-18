@@ -88,5 +88,6 @@
   "allLoggedTimeForThisIssueAnd": "All logged time for this issue and its sub issues will be permanently deleted. To change only this issue’s status while keeping logged time, use the Status field.",
   "closeAllAndDeleteLoggedTime": "Close all and delete logged time",
   "noIssuesFound": "No issues found",
-  "tryChangingTheFiltersOrCreateAn": "Try changing the filters or create an issue."
+  "tryChangingTheFiltersOrCreateAn": "Try changing the filters or create an issue.",
+  "progress": "Progress"
 }

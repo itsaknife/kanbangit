@@ -39,7 +39,6 @@ export function KanbanBoard() {
     moveIssue,
     createIssue,
     actionError,
-    isMoving,
   } = useBoard();
   const [activeIssue, setActiveIssue] = useState<Issue | null>(null);
   const [creating, setCreating] = useState(false);
@@ -119,7 +118,12 @@ export function KanbanBoard() {
         </div>
 
         <DragOverlay>
-          {activeIssue ? <BoardCardContent issue={activeIssue} repoId={repoId} /> : null}
+          {activeIssue ? (
+            <BoardCardContent
+              issue={activeIssue}
+              repoId={repoId}
+            />
+          ) : null}
         </DragOverlay>
       </DndContext>
     </section>

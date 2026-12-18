@@ -59,7 +59,11 @@ export function IssueList() {
       ) : (
         <div className="overflow-hidden rounded-lg border bg-card divide-y">
           {visibleIssues.map((issue) => (
-            <IssueItem key={issue.id} issue={issue} repoId={repoId} />
+            <IssueItem
+              key={issue.id}
+              issue={issue}
+              repoId={repoId}
+            />
           ))}
         </div>
       )}

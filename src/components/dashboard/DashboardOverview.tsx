@@ -11,6 +11,7 @@ import { DashboardFilters } from "./DashboardFilters";
 import { MemberWorkloadChart } from "./MemberWorkloadChart";
 import { DashboardIssueList } from "./DashboardIssueList";
 import { TimeChart } from "./DashboardCharts";
+import { LoggedTimeByMember } from "./LoggedTimeByMember";
 import { DashboardProgress } from "./DashboardProgress";
 import type { ReactNode } from "react";
 function Section({
@@ -141,6 +142,7 @@ export function DashboardOverview() {
           <MemberWorkloadChart data={stats.workload} unassigned={stats.unassigned} />
         </Section>
       )}
+      {stats.role === "OWNER" && <LoggedTimeByMember />}
       <Section
         title={t(owner ? "dashboard.time" : "dashboard.myTime")}
         actions={

@@ -17,6 +17,17 @@ export interface MemberWorkload {
   total: number;
   statuses: StatusCount[];
 }
+export interface MemberLoggedTime {
+  id: string;
+  name: string;
+  isActive: boolean;
+  totalMinutes: number;
+}
+export interface LoggedTimeByMember {
+  timezone: string;
+  range: { from: string | null; to: string | null };
+  members: MemberLoggedTime[];
+}
 export interface DashboardIssue {
   id: string;
   issueCode: string;

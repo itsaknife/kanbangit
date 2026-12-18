@@ -88,5 +88,6 @@
   "allLoggedTimeForThisIssueAnd": "Toàn bộ thời gian đã ghi của issue này và các sub issue sẽ bị xóa, không thể khôi phục. Nếu chỉ muốn đổi trạng thái của issue này và giữ thời gian đã ghi, hãy dùng mục Trạng thái.",
   "closeAllAndDeleteLoggedTime": "Đóng tất cả và xóa thời gian đã ghi",
   "noIssuesFound": "Không có issue nào",
-  "tryChangingTheFiltersOrCreateAn": "Thử đổi bộ lọc hoặc tạo issue mới."
+  "tryChangingTheFiltersOrCreateAn": "Thử đổi bộ lọc hoặc tạo issue mới.",
+  "progress": "Tiến độ"
 }

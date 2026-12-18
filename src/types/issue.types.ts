@@ -32,6 +32,7 @@ export interface Issue {
   state: IssueState;
   status: IssueStatus;
   priority: IssuePriority;
+  progress: number;
   labels: IssueLabel[];
   assignees: UserSummary[];
   assigneeId: string | null;
@@ -73,7 +74,7 @@ export interface CreateIssuePayload {
   estimateMinutes?: number | null;
   parentId?: string | null;
 }
-export type UpdateIssuePayload = Partial<CreateIssuePayload>;
+export type UpdateIssuePayload = Partial<CreateIssuePayload> & { progress?: number };
 export interface IssueListResponse {
   data: Issue[];
   pagination: {

@@ -13,6 +13,7 @@ import type { Issue, IssueEventPayload } from "@/types";
 import { getErrorMessage } from "@/utils";
 import { formatEstimateDuration } from "@/utils/worklog";
 import { CreateIssueModal } from "./CreateIssueModal";
+import { IssueProgressIndicator } from "./IssueProgressIndicator";
 
 export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue }) {
   const t = useTranslation();
@@ -120,7 +121,10 @@ export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue
       )}
       <ul className="divide-y">
         {children?.map((child) => (
-          <li key={child.id} className="flex items-center gap-3 py-2 text-sm">
+          <li
+            key={child.id}
+            className="grid grid-cols-1 items-center gap-2 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
+          >
             <Link
               className="flex min-w-0 flex-1 flex-col gap-0.5 hover:underline sm:flex-row sm:items-center sm:gap-3"
               href={ROUTES.issueDetail(repoId, child.id)}
@@ -136,6 +140,9 @@ export function IssueHierarchy({ repoId, issue }: { repoId: string; issue: Issue
             <span className="hidden text-xs text-muted-foreground sm:block">
               {t(formatEstimateDuration(child.combinedEstimateMinutes, language))}
             </span>
+            <div className="flex justify-center">
+              <IssueProgressIndicator progress={child.progress} />
+            </div>
             <Button
               variant="ghost"
               size="icon"
