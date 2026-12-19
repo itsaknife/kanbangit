@@ -5,6 +5,7 @@ export interface Identity {
   email: string | null;
   emailVerified: boolean;
   login: string | null;
+  needsReauth: boolean;
 }
 export const identityService = {
   list: () => http.get<Identity[]>("/users/me/identities"),

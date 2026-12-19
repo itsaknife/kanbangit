@@ -38,14 +38,14 @@ test("only Owners see the Assistant switch and toggling forwards the selected va
   await checkbox.props.onCheckedChange(false);
   assert.deepEqual(calls, [["p", false]]);
 });
-function fixture(messages = [], processing) {
+function fixture(messages = [], processing, tools = ["search_issues"]) {
   const states = [],
     calls = [];
   let cursor = 0;
   const state = {
     byProject: { p: { messages, busy: !!processing, processing } },
     history: {},
-    capabilities: { p: { enabled: true, tools: ["search_issues"], loading: false } },
+    capabilities: { p: { enabled: true, tools, loading: false } },
     send: (...args) => calls.push(["send", ...args]),
     stop: (p) => {
       calls.push(["stop", p]);
@@ -95,6 +95,7 @@ function fixture(messages = [], processing) {
     "./AssistantMessage": { AssistantMessage: "AssistantMessage" },
     "./AssistantHistoryList": { AssistantHistoryList: "AssistantHistoryList" },
     "./AssistantActionPreview": { AssistantActionPreview: "AssistantActionPreview" },
+    "./AssistantCreateIssueWizard": { AssistantCreateIssueWizard: "AssistantCreateIssueWizard" },
   };
   const output = ts.transpileModule(readFileSync("src/components/ai/AssistantPanel.tsx", "utf8"), {
     compilerOptions: {
@@ -134,6 +135,28 @@ test("opening the panel loads capabilities and the most recent conversation", ()
       .find((n) => n.type === "DialogContent")
       .props.className.includes("bottom-[5.5rem]"),
   );
+});
+test("suggestions cover every available Assistant tool and Create opens the guided form", () => {
+  const tools = [
+    "search_issues",
+    "get_project_summary",
+    "create_issue",
+    "update_issue",
+    "change_issue_status",
+  ];
+  const f = fixture([], undefined, tools);
+  const suggestions = nodes(f.render()).filter(
+    (node) =>
+      node.type === "Button" && String(node.props.children).startsWith("ai.assistant_suggestion_"),
+  );
+  assert.deepEqual(
+    suggestions.map((node) => node.props.children),
+    tools.map((tool) => `ai.assistant_suggestion_${tool}`),
+  );
+  suggestions
+    .find((node) => node.props.children === "ai.assistant_suggestion_create_issue")
+    .props.onClick();
+  assert.ok(nodes(f.render()).some((node) => node.type === "AssistantCreateIssueWizard"));
 });
 test("history occupies its own screen and back restores the transcript", () => {
   const f = fixture([{ role: "user", text: "Current chat" }]);

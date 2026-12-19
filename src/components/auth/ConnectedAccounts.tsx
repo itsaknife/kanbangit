@@ -55,31 +55,68 @@ export function ConnectedAccounts() {
                   </p>
                 </div>
               </div>
-              {identity ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={loading || data.length <= 1}
-                  onClick={() => setRemoving(provider)}
-                >
-                  {t("auth.disconnect")}
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={loading}
-                  onClick={async () => {
-                    try {
-                      window.location.assign(new URL(await link(provider), env.apiUrl).href);
-                    } catch {
-                      /* store displays error */
-                    }
-                  }}
-                >
-                  {t("common.connect")}
-                </Button>
-              )}
+              <div className="flex shrink-0 items-center gap-2">
+                {identity?.needsReauth && (
+                  <span className="hidden text-xs text-amber-600 sm:inline dark:text-amber-400">
+                    {t("auth.githubReconnectRequired")}
+                  </span>
+                )}
+                {identity ? (
+                  <>
+                    {provider === "GITHUB" && !identity.needsReauth && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={loading}
+                        onClick={async () => {
+                          try {
+                            window.location.assign(new URL(await link(provider), env.apiUrl).href);
+                          } catch {
+                            /* store displays error */
+                          }
+                        }}
+                      >
+                        {t("auth.reconnectGitHub")}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={loading || (provider !== "GITHUB" && data.length <= 1)}
+                      onClick={() => {
+                        if (identity.needsReauth && provider === "GITHUB") {
+                          void link(provider)
+                            .then((path) => {
+                              window.location.assign(new URL(path, env.apiUrl).href);
+                            })
+                            .catch(() => undefined);
+                        } else {
+                          setRemoving(provider);
+                        }
+                      }}
+                    >
+                      {identity.needsReauth && provider === "GITHUB"
+                        ? t("auth.reconnectGitHub")
+                        : t("auth.disconnect")}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={loading}
+                    onClick={async () => {
+                      try {
+                        window.location.assign(new URL(await link(provider), env.apiUrl).href);
+                      } catch {
+                        /* store displays error */
+                      }
+                    }}
+                  >
+                    {t("common.connect")}
+                  </Button>
+                )}
+              </div>
             </div>
           );
         })}

@@ -41,7 +41,7 @@ export function IssueProgressIndicator({ progress, size = 30 }: IssueProgressInd
             strokeDashoffset={circumference * (1 - normalized / 100)}
           />
         </svg>
-        <span>{normalized}%</span>
+        <span>{normalized}</span>
       </span>
     </Tooltip>
   );
