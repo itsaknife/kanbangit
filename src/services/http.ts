@@ -4,11 +4,13 @@ import { clearAssistantRequests } from "@/utils/assistantRecovery";
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly code?: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -67,13 +69,21 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
     // Có phản hồi từ backend (401, 404, 500...): đổi thành ApiError để phần còn lại của app dùng thống nhất
     if (isAxiosError(error) && error.response) {
       const { status, statusText, data } = error.response;
+      const code = (data as { code?: unknown } | null)?.code;
       const checkingInvitationSession =
         config.url === "/auth/me" &&
         typeof window !== "undefined" &&
         window.location.pathname.startsWith("/invitations/");
       if (status === 401 && config.url !== "/auth/logout" && !checkingInvitationSession)
         await expireSession();
-      throw new ApiError(status, parseErrorMessage(data, statusText || "common.requestFailed"));
+      if (code === "GITHUB_REAUTH_REQUIRED" && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("kanbangit:github-reauth-required"));
+      }
+      throw new ApiError(
+        status,
+        parseErrorMessage(data, statusText || "common.requestFailed"),
+        typeof code === "string" ? code : undefined,
+      );
     }
     // Không có phản hồi (backend chưa chạy, mất mạng): giữ nguyên lỗi gốc
     throw error;

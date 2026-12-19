@@ -21,6 +21,7 @@ import { useAssistantStore } from "@/stores/assistant.store";
 import { AssistantMessage } from "./AssistantMessage";
 import { AssistantHistoryList } from "./AssistantHistoryList";
 import { AssistantActionPreview } from "./AssistantActionPreview";
+import { AssistantCreateIssueWizard } from "./AssistantCreateIssueWizard";
 
 export function Assistant() {
   const { user } = useAuth();
@@ -30,6 +31,7 @@ export function Assistant() {
   const [visible, setVisible] = useState(false);
   const [view, setView] = useState<"chat" | "history">("chat");
   const [suggestions, setSuggestions] = useState(false);
+  const [guidedCreate, setGuidedCreate] = useState(false);
   const [draft, setDraft] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const previousProject = useRef(p);
@@ -52,6 +54,11 @@ export function Assistant() {
     useAssistantStore.getState().initialize(user?.id);
   }, [user?.id]);
   useEffect(() => {
+    if (previousProject.current !== p) {
+      setGuidedCreate(false);
+      setDraft("");
+      setSuggestions(false);
+    }
     if (previousProject.current !== p && visible) {
       void loadCapabilities(p);
       void latest(p);
@@ -130,6 +137,7 @@ export function Assistant() {
                 onClick={() => {
                   reset(p);
                   setDraft("");
+                  setGuidedCreate(false);
                   setView("chat");
                   setSuggestions(true);
                 }}
@@ -236,6 +244,17 @@ export function Assistant() {
                   </div>
                 )}
                 {entry?.pending && <AssistantActionPreview projectId={p} />}
+                {guidedCreate && !entry?.busy && enabled && (
+                  <AssistantCreateIssueWizard
+                    projectId={p}
+                    language={language}
+                    onCancel={() => setGuidedCreate(false)}
+                    onSubmit={(message) => {
+                      setGuidedCreate(false);
+                      void send(p, message, language);
+                    }}
+                  />
+                )}
                 {entry?.recovery && (
                   <section className="space-y-2 rounded-lg border p-3 text-sm" role="status">
                     <p>{t(`ai.assistant_recovery_${entry.recovery.toLowerCase()}`)}</p>
@@ -255,30 +274,47 @@ export function Assistant() {
                     </div>
                   </section>
                 )}
-                {(!entry?.messages.length || suggestions) && !entry?.busy && enabled && (
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">{t("ai.assistant_suggestions")}</p>
-                    {capability?.tools
-                      .filter((x) =>
-                        ["search_issues", "get_project_summary", "create_issue"].includes(x),
-                      )
-                      .map((tool) => (
-                        <Button
-                          key={tool}
-                          size="sm"
-                          variant="secondary"
-                          className="h-auto w-full justify-start whitespace-normal py-2 text-left"
-                          disabled={!!entry?.pending}
-                          onClick={() => {
-                            setDraft(t("ai.assistant_" + tool));
-                            setSuggestions(false);
-                          }}
-                        >
-                          {t("ai.assistant_" + tool)}
-                        </Button>
-                      ))}
-                  </div>
-                )}
+                {(!entry?.messages.length || suggestions) &&
+                  !guidedCreate &&
+                  !entry?.busy &&
+                  enabled && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">
+                        {t("ai.assistant_suggestions")}
+                      </p>
+                      {capability?.tools
+                        .filter((x) =>
+                          [
+                            "search_issues",
+                            "get_project_summary",
+                            "create_issue",
+                            "update_issue",
+                            "change_issue_status",
+                          ].includes(x),
+                        )
+                        .map((tool) => (
+                          <Button
+                            key={tool}
+                            size="sm"
+                            variant="secondary"
+                            className="h-auto w-full justify-start whitespace-normal py-2 text-left"
+                            disabled={!!entry?.pending}
+                            onClick={() => {
+                              if (tool === "create_issue") {
+                                setGuidedCreate(true);
+                                setDraft("");
+                                setSuggestions(false);
+                              } else {
+                                setDraft(t("ai.assistant_suggestion_" + tool));
+                                setSuggestions(false);
+                              }
+                            }}
+                          >
+                            {t("ai.assistant_suggestion_" + tool)}
+                          </Button>
+                        ))}
+                    </div>
+                  )}
                 {!enabled && !capability?.error && (
                   <p
                     role="status"
@@ -313,6 +349,7 @@ export function Assistant() {
                       entry?.busy ||
                       !!entry?.pending ||
                       !!entry?.recovery ||
+                      guidedCreate ||
                       capability?.loading ||
                       loadingRecent
                     }
@@ -359,6 +396,7 @@ export function Assistant() {
                           entry?.busy ||
                           !!entry?.pending ||
                           !!entry?.recovery ||
+                          guidedCreate ||
                           capability?.loading ||
                           loadingRecent
                         }

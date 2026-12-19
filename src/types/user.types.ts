@@ -10,7 +10,7 @@ export interface IssueAssignee extends UserSummary {
 }
 
 export interface User extends UserSummary {
-  identities?: { provider: "GOOGLE" | "GITHUB" }[];
+  identities?: { provider: "GOOGLE" | "GITHUB"; needsReauth?: boolean }[];
   id: string;
   name: string | null;
   displayName: string | null;
